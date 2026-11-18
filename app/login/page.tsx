@@ -1,17 +1,62 @@
 'use client'
 
+import Link from 'next/link'
 import { Suspense, useState } from 'react'
+import { useFormStatus } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { login, signupNewCentre } from './actions'
 
-function LoginForm() {
-  const searchParams = useSearchParams()
-  const error = searchParams.get('error')
-  const [isRegistering, setIsRegistering] = useState(false)
+type PlanTier = 'basic' | 'professional' | 'enterprise'
+
+function normalizePlan(raw: string | null): PlanTier {
+  if (raw === 'professional' || raw === 'enterprise') return raw
+  return 'basic'
+}
+
+function SubmitButton({ isRegistering }: { isRegistering: boolean }) {
+  const { pending } = useFormStatus()
+
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white font-medium rounded-lg transition cursor-pointer"
+    >
+      {pending
+        ? isRegistering
+          ? 'Creating Centre...'
+          : 'Signing In...'
+        : isRegistering
+          ? 'Create Centre & Sign In'
+          : 'Sign In'}
+    </button>
+  )
+}
+
+function LoginFormInner({
+  initialRegister,
+  initialPlan,
+  error,
+}: {
+  initialRegister: boolean
+  initialPlan: PlanTier
+  error: string | null
+}) {
+  const [isRegistering, setIsRegistering] = useState(initialRegister)
+  const [selectedPlan, setSelectedPlan] = useState<PlanTier>(initialPlan)
 
   return (
     <div className="w-full max-w-md bg-white border border-gray-300 rounded-xl p-8 shadow-sm">
-      <h1 className="text-2xl font-bold text-gray-900">RehabPro</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">RehabPro</h1>
+        <Link
+          href="/"
+          className="text-xs font-medium text-teal-700 hover:underline"
+        >
+          ← Back to Home
+        </Link>
+      </div>
+
       <p className="text-sm text-gray-600 mt-1">
         {isRegistering
           ? 'Register a new rehabilitation centre'
@@ -23,7 +68,7 @@ function LoginForm() {
         <button
           type="button"
           onClick={() => setIsRegistering(false)}
-          className={`py-1.5 text-sm font-medium rounded-md transition ${
+          className={`py-1.5 text-sm font-medium rounded-md transition cursor-pointer ${
             !isRegistering
               ? 'bg-white text-gray-900 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -34,7 +79,7 @@ function LoginForm() {
         <button
           type="button"
           onClick={() => setIsRegistering(true)}
-          className={`py-1.5 text-sm font-medium rounded-md transition ${
+          className={`py-1.5 text-sm font-medium rounded-md transition cursor-pointer ${
             isRegistering
               ? 'bg-white text-gray-900 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -58,6 +103,26 @@ function LoginForm() {
       >
         {isRegistering && (
           <>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Subscription Plan
+              </label>
+              <select
+                name="plan"
+                value={selectedPlan}
+                onChange={(e) => setSelectedPlan(e.target.value as PlanTier)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="basic">Basic — $29/mo (Up to 5 users)</option>
+                <option value="professional">
+                  Professional — $79/mo (Up to 20 users)
+                </option>
+                <option value="enterprise">
+                  Enterprise — Custom (Unlimited users)
+                </option>
+              </select>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Rehabilitation Centre Name
@@ -113,14 +178,25 @@ function LoginForm() {
           />
         </div>
 
-        <button
-          type="submit"
-          className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition cursor-pointer"
-        >
-          {isRegistering ? 'Create Centre & Sign In' : 'Sign In'}
-        </button>
+        <SubmitButton isRegistering={isRegistering} />
       </form>
     </div>
+  )
+}
+
+function LoginSearchParamsReader() {
+  const searchParams = useSearchParams()
+  const error = searchParams.get('error')
+  const mode = searchParams.get('mode') === 'register' ? 'register' : 'signin'
+  const plan = normalizePlan(searchParams.get('plan'))
+
+  return (
+    <LoginFormInner
+      key={`${mode}-${plan}`}
+      initialRegister={mode === 'register'}
+      initialPlan={plan}
+      error={error}
+    />
   )
 }
 
@@ -134,7 +210,7 @@ export default function LoginPage() {
           </div>
         }
       >
-        <LoginForm />
+        <LoginSearchParamsReader />
       </Suspense>
     </div>
   )

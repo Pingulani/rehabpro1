@@ -30,6 +30,12 @@ export async function signupNewCentre(formData: FormData) {
   const password = formData.get('password') as string
   const fullName = formData.get('fullName') as string
   const centreName = formData.get('centreName') as string
+  const rawPlan = (formData.get('plan') as string) || 'basic'
+
+  const validPlans = ['basic', 'professional', 'enterprise'] as const
+  const plan = validPlans.includes(rawPlan as (typeof validPlans)[number])
+    ? rawPlan
+    : 'basic'
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -39,7 +45,7 @@ export async function signupNewCentre(formData: FormData) {
         signup_type: 'new_centre',
         full_name: fullName,
         centre_name: centreName,
-        plan: 'basic',
+        plan,
       },
     },
   })
@@ -48,7 +54,6 @@ export async function signupNewCentre(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`)
   }
 
-  // If Supabase didn't create a live session (e.g. email confirmation is on), tell the user clearly
   if (!data.session) {
     redirect(
       `/login?error=${encodeURIComponent(

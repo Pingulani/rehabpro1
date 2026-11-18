@@ -43,7 +43,7 @@ async function DashboardContent() {
         <div>
           <span className="text-xl font-bold text-teal-700">RehabPro</span>
           <span className="ml-3 text-xs font-medium bg-teal-50 text-teal-700 px-2.5 py-1 rounded-full border border-teal-200">
-            v0.1.0 Foundation
+            v0.2.0 Workspace
           </span>
         </div>
 
