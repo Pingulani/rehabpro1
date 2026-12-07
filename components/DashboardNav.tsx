@@ -2,7 +2,15 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, Calendar, Activity } from 'lucide-react'
+import {
+  Activity,
+  Briefcase,
+  Calendar,
+  CalendarOff,
+  ClipboardCheck,
+  LayoutDashboard,
+  Users,
+} from 'lucide-react'
 
 const NAV_ITEMS = [
   {
@@ -17,11 +25,34 @@ const NAV_ITEMS = [
     icon: Users,
     exact: false,
   },
+  {
+    label: 'Therapy Schedule',
+    href: '/dashboard/schedule',
+    icon: Calendar,
+    exact: false,
+  },
+  {
+    label: 'IEPs & Progress',
+    href: '/dashboard/ieps',
+    icon: Activity,
+    exact: false,
+  },
+  {
+    label: 'Staff & Activity',
+    href: '/dashboard/staff',
+    icon: Briefcase,
+    exact: false,
+  },
+  {
+    label: 'Leave & Absence',
+    href: '/dashboard/leave',
+    icon: CalendarOff,
+    exact: false,
+  },
 ]
 
 const UPCOMING_ITEMS = [
-  { label: 'Therapy Schedule', version: 'v0.4', icon: Calendar },
-  { label: 'IEPs & Progress', version: 'v0.5', icon: Activity },
+  { label: 'Requisitions & Events', version: 'v0.8', icon: ClipboardCheck },
 ]
 
 export function DashboardNav() {

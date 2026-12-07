@@ -51,12 +51,14 @@ export async function signupNewCentre(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`)
+    redirect(
+      `/login?mode=register&plan=${encodeURIComponent(plan)}&error=${encodeURIComponent(error.message)}`
+    )
   }
 
   if (!data.session) {
     redirect(
-      `/login?error=${encodeURIComponent(
+      `/login?mode=register&plan=${encodeURIComponent(plan)}&error=${encodeURIComponent(
         'Centre created! Please turn off "Confirm email" in Supabase Auth settings, then sign in.'
       )}`
     )

@@ -1,13 +1,16 @@
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
+import { Users, FileText, ArrowRight } from 'lucide-react'
 import { createClient } from '../../utils/supabase/server'
 
-async function DashboardContent() {
+export const instant = false
+
+async function DashboardOverviewContent() {
   await connection()
   const supabase = await createClient()
 
-  // 1. Check if someone is logged in
   const {
     data: { user },
   } = await supabase.auth.getUser()
@@ -16,88 +19,121 @@ async function DashboardContent() {
     redirect('/login')
   }
 
-  // 2. Look up their staff profile and their Rehabilitation Centre
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, role, status, organizations(name, subscription_plan, max_users)')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { count: clientCount }, { count: assessmentCount }] =
+    await Promise.all([
+      supabase
+        .from('profiles')
+        .select(
+          'full_name, role, status, organizations(name, subscription_plan, max_users)'
+        )
+        .eq('id', user.id)
+        .single(),
+      supabase.from('clients').select('*', { count: 'exact', head: true }),
+      supabase
+        .from('client_assessments')
+        .select('*', { count: 'exact', head: true }),
+    ])
 
-  // Handle the organization object safely
   const org = Array.isArray(profile?.organizations)
     ? profile?.organizations[0]
     : profile?.organizations
 
-  // 3. Action to log out
-  async function handleSignOut() {
-    'use server'
-    const supabase = await createClient()
-    await supabase.auth.signOut()
-    redirect('/login')
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Top Navigation Bar */}
-      <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-        <div>
-          <span className="text-xl font-bold text-teal-700">RehabPro</span>
-          <span className="ml-3 text-xs font-medium bg-teal-50 text-teal-700 px-2.5 py-1 rounded-full border border-teal-200">
-            v0.2.0 Workspace
-          </span>
+    <div className="space-y-6">
+      {/* Welcome & Tenant Summary */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Welcome, {profile?.full_name || user.email}
+            </h1>
+            <p className="text-sm text-gray-600 mt-1">
+              Your multi-tenant workspace and role permissions are active.
+            </p>
+          </div>
+
+          <Link
+            href="/dashboard/clients"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition"
+          >
+            Open Client Records
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
-        <form action={handleSignOut}>
-          <button
-            type="submit"
-            className="text-sm font-medium text-gray-600 hover:text-red-600 border border-gray-300 px-3 py-1.5 rounded-lg transition cursor-pointer"
-          >
-            Sign Out
-          </button>
-        </form>
-      </header>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <p className="text-xs font-medium text-gray-500 uppercase">
+              Rehabilitation Centre
+            </p>
+            <p className="text-lg font-semibold text-gray-900 mt-1">
+              {org?.name || 'No Centre Linked'}
+            </p>
+          </div>
 
-      {/* Main Workspace Area */}
-      <main className="max-w-5xl mx-auto p-6 mt-6">
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Welcome, {profile?.full_name || user.email}
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Your multi-tenant workspace and role permissions are active.
-          </p>
+          <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <p className="text-xs font-medium text-gray-500 uppercase">
+              Your Access Role
+            </p>
+            <p className="text-lg font-semibold text-teal-700 mt-1 capitalize">
+              {profile?.role?.replace('_', ' ') || 'Staff'}
+            </p>
+          </div>
 
-          {/* Centre & Role Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-              <p className="text-xs font-medium text-gray-500 uppercase">
-                Rehabilitation Centre
-              </p>
-              <p className="text-lg font-semibold text-gray-900 mt-1">
-                {org?.name || 'No Centre Linked'}
-              </p>
-            </div>
-
-            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-              <p className="text-xs font-medium text-gray-500 uppercase">
-                Your Access Role
-              </p>
-              <p className="text-lg font-semibold text-teal-700 mt-1 capitalize">
-                {profile?.role?.replace('_', ' ') || 'Staff'}
-              </p>
-            </div>
-
-            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-              <p className="text-xs font-medium text-gray-500 uppercase">
-                Subscription Plan
-              </p>
-              <p className="text-lg font-semibold text-gray-900 mt-1 capitalize">
-                {org?.subscription_plan || 'Basic'} ({org?.max_users || 5} users max)
-              </p>
-            </div>
+          <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <p className="text-xs font-medium text-gray-500 uppercase">
+              Subscription Plan
+            </p>
+            <p className="text-lg font-semibold text-gray-900 mt-1 capitalize">
+              {org?.subscription_plan || 'Basic'} ({org?.max_users || 5} users
+              max)
+            </p>
           </div>
         </div>
-      </main>
+      </div>
+
+      {/* Clinical Module Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Link
+          href="/dashboard/clients"
+          className="bg-white border border-gray-200 hover:border-teal-300 rounded-xl p-5 shadow-sm transition flex items-center justify-between"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Registered Clients
+            </p>
+            <p className="text-3xl font-bold text-gray-900 mt-1">
+              {clientCount ?? 0}
+            </p>
+            <p className="text-xs text-teal-700 mt-1">
+              Manage profiles &amp; intake records →
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+            <Users className="w-5 h-5" />
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/clients"
+          className="bg-white border border-gray-200 hover:border-teal-300 rounded-xl p-5 shadow-sm transition flex items-center justify-between"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Clinical Assessments
+            </p>
+            <p className="text-3xl font-bold text-gray-900 mt-1">
+              {assessmentCount ?? 0}
+            </p>
+            <p className="text-xs text-teal-700 mt-1">
+              Uploaded evaluations &amp; shared reports →
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+            <FileText className="w-5 h-5" />
+          </div>
+        </Link>
+      </div>
     </div>
   )
 }
@@ -106,12 +142,12 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center text-gray-500">
-          Loading your clinical workspace...
+        <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
+          Loading clinical overview...
         </div>
       }
     >
-      <DashboardContent />
+      <DashboardOverviewContent />
     </Suspense>
   )
 }
