@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import ScrollPhotoBackground from '../components/ScrollPhotoBackground'
 import {
   Activity,
   Calendar,
@@ -12,16 +13,6 @@ import {
   ArrowRight,
   HeartHandshake,
 } from 'lucide-react'
-
-const HERO_PHOTOS = [
-  '/care/rehab-1.jpg',
-  '/care/rehab-2.jpg',
-  '/care/rehab-3.jpg',
-  '/care/rehab-4.jpg',
-  '/care/rehab-5.jpg',
-  '/care/rehab-6.jpg',
-  '/care/rehab-7.jpg',
-]
 
 const FEATURES = [
   {
@@ -115,7 +106,8 @@ const PLANS = [
 
 export default function LandingPage() {
   return (
-    <div className="landing-page min-h-screen bg-white text-gray-900">
+    <div className="landing-page min-h-screen text-gray-900">
+      <ScrollPhotoBackground />
       <header className="landing-header sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="landing-container flex items-center justify-between py-4">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="RehabPro home">
@@ -195,22 +187,16 @@ export default function LandingPage() {
             <div
               className="hero-visual"
               role="img"
-              aria-label="A slideshow of rehabilitation teams supporting clients through therapy and care"
+              aria-label="A rehabilitation team supporting a client during mobility training"
             >
-              <div className="hero-slideshow" aria-hidden="true">
-                {HERO_PHOTOS.map((photo, index) => (
-                  <Image
-                    key={photo}
-                    src={photo}
-                    alt=""
-                    fill
-                    sizes="(max-width: 900px) 100vw, 50vw"
-                    className="hero-slide"
-                    style={{ animationDelay: `${-index * 6}s` }}
-                    preload={index === 0}
-                  />
-                ))}
-              </div>
+              <Image
+                src="/care/rehab-1.jpg"
+                alt=""
+                fill
+                sizes="(max-width: 900px) 100vw, 50vw"
+                className="hero-image"
+                preload
+              />
               <div className="hero-photo-shade" />
               <div className="hero-photo-label">
                 <span className="hero-photo-icon"><HeartHandshake aria-hidden="true" className="h-5 w-5" /></span>

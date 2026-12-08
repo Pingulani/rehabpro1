@@ -26,12 +26,43 @@ body {
 }
 
 .landing-page {
+  position: relative;
+  isolation: isolate;
   --landing-ink: #14302f;
   --landing-muted: #5b6b68;
   --landing-teal: #087f75;
   --landing-teal-dark: #075e57;
   --landing-border: #e3ebe8;
+  background: transparent;
   color: var(--landing-ink);
+}
+
+.scroll-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: #e8f1ed;
+  pointer-events: none;
+}
+
+.scroll-background-image {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.035);
+  transition: opacity 650ms ease;
+}
+
+.scroll-background-image.is-active {
+  opacity: 1;
+}
+
+.scroll-background-tint {
+  position: absolute;
+  inset: 0;
+  background: rgb(248 251 249 / 62%);
 }
 
 .landing-container {
@@ -47,8 +78,8 @@ body {
   overflow: hidden;
   border-bottom: 1px solid #e8efec;
   background:
-    radial-gradient(ellipse at 82% 18%, rgb(200 235 224 / 42%), transparent 36%),
-    linear-gradient(135deg, #f1f8f5 0%, #fbfdfc 54%, #f5faf8 100%);
+    radial-gradient(ellipse at 82% 18%, rgb(200 235 224 / 30%), transparent 36%),
+    linear-gradient(135deg, rgb(241 248 245 / 72%) 0%, rgb(251 253 252 / 68%) 54%, rgb(245 250 248 / 72%) 100%);
 }
 
 .hero-grid {
@@ -185,19 +216,15 @@ body {
   isolation: isolate;
 }
 
-.hero-slideshow,
-.hero-slide,
 .hero-photo-shade {
   position: absolute;
   inset: 0;
 }
 
-.hero-slide {
+.hero-image {
+  position: absolute;
+  inset: 0;
   object-fit: cover;
-  opacity: 0;
-  animation: hero-slideshow 42s ease-in-out infinite;
-  transform: scale(1.035);
-  will-change: opacity, transform;
 }
 
 .hero-photo-shade {
@@ -274,28 +301,6 @@ body {
   box-shadow: 0 0 0 3px rgb(35 168 135 / 14%);
 }
 
-@keyframes hero-slideshow {
-  0% {
-    opacity: 0;
-    transform: scale(1.035);
-  }
-
-  2% {
-    opacity: 1;
-  }
-
-  12% {
-    opacity: 1;
-    transform: scale(1.09);
-  }
-
-  14.285%,
-  100% {
-    opacity: 0;
-    transform: scale(1.09);
-  }
-}
-
 .landing-section {
   padding-block: clamp(4rem, 7vw, 6.5rem);
 }
@@ -335,7 +340,7 @@ body {
   min-width: 0;
   border: 1px solid var(--landing-border);
   border-radius: 1.1rem;
-  background: white;
+  background: rgb(255 255 255 / 92%);
   padding: clamp(1.25rem, 2.5vw, 1.65rem);
   box-shadow: 0 8px 24px rgb(28 59 51 / 4%);
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
@@ -374,7 +379,7 @@ body {
 
 .pricing-section {
   border-block: 1px solid #e4ece8;
-  background: #f5f9f7;
+  background: rgb(245 249 247 / 82%);
   padding-block: clamp(4rem, 7vw, 6.5rem);
 }
 
@@ -393,7 +398,7 @@ body {
   justify-content: space-between;
   border: 1px solid var(--landing-border);
   border-radius: 1.2rem;
-  background: white;
+  background: rgb(255 255 255 / 94%);
   padding: clamp(1.4rem, 2.8vw, 2rem);
   box-shadow: 0 8px 26px rgb(28 59 51 / 4%);
 }
@@ -521,7 +526,7 @@ body {
   margin-inline: auto;
   border: 1px solid #d7e8e1;
   border-radius: 1.4rem;
-  background: linear-gradient(125deg, #edf7f3, #f8fbf9);
+  background: linear-gradient(125deg, rgb(237 247 243 / 94%), rgb(248 251 249 / 94%));
   padding: clamp(1.5rem, 4vw, 2.75rem);
 }
 
@@ -663,13 +668,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-slide {
-    animation: none;
-    transform: none;
-  }
-
-  .hero-slide:first-child {
-    opacity: 1;
+  .scroll-background-image {
+    transition: none;
   }
 
   .hero-primary,
