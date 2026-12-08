@@ -4,6 +4,17 @@ import Link from 'next/link'
 import { Suspense, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
+import Image from 'next/image'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  HeartHandshake,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react'
 import { login, signupNewCentre } from './actions'
 
 type PlanTier = 'basic' | 'professional' | 'enterprise'
@@ -20,15 +31,18 @@ function SubmitButton({ isRegistering }: { isRegistering: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white font-medium rounded-lg transition cursor-pointer"
+      className="auth-submit"
     >
-      {pending
-        ? isRegistering
-          ? 'Creating Centre...'
-          : 'Signing In...'
-        : isRegistering
-          ? 'Create Centre & Sign In'
-          : 'Sign In'}
+      <span>
+        {pending
+          ? isRegistering
+            ? 'Creating centre...'
+            : 'Signing in...'
+          : isRegistering
+            ? 'Create centre & sign in'
+            : 'Sign in to your workspace'}
+      </span>
+      <ArrowRight aria-hidden="true" className="h-4 w-4" />
     </button>
   )
 }
@@ -46,141 +60,218 @@ function LoginFormInner({
   const [selectedPlan, setSelectedPlan] = useState<PlanTier>(initialPlan)
 
   return (
-    <div className="w-full max-w-md bg-white border border-gray-300 rounded-xl p-8 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">RehabPro</h1>
-        <Link
-          href="/"
-          className="text-xs font-medium text-teal-700 hover:underline"
-        >
-          ← Back to Home
-        </Link>
-      </div>
+    <main className="auth-page">
+      <div className="auth-orb auth-orb-one" aria-hidden="true" />
+      <div className="auth-orb auth-orb-two" aria-hidden="true" />
 
-      <p className="text-sm text-gray-600 mt-1">
-        {isRegistering
-          ? 'Register a new rehabilitation centre'
-          : 'Sign in to your clinical workspace'}
-      </p>
-
-      {/* Toggle Switch between Sign In & Register */}
-      <div className="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-lg mt-5">
-        <button
-          type="button"
-          onClick={() => setIsRegistering(false)}
-          className={`py-1.5 text-sm font-medium rounded-md transition cursor-pointer ${
-            !isRegistering
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          Sign In
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsRegistering(true)}
-          className={`py-1.5 text-sm font-medium rounded-md transition cursor-pointer ${
-            isRegistering
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          New Centre
-        </button>
-      </div>
-
-      {/* Error Alert Box */}
-      {error && (
-        <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {/* Form */}
-      <form
-        action={isRegistering ? signupNewCentre : login}
-        className="mt-5 space-y-4"
-      >
-        {isRegistering && (
-          <>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Subscription Plan
-              </label>
-              <select
-                name="plan"
-                value={selectedPlan}
-                onChange={(e) => setSelectedPlan(e.target.value as PlanTier)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-              >
-                <option value="basic">Basic — $29/mo (Up to 5 users)</option>
-                <option value="professional">
-                  Professional — $79/mo (Up to 20 users)
-                </option>
-                <option value="enterprise">
-                  Enterprise — Custom (Unlimited users)
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Rehabilitation Centre Name
-              </label>
-              <input
-                name="centreName"
-                type="text"
-                required
-                placeholder="e.g. Mzuzu Rehab Centre"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Your Full Name
-              </label>
-              <input
-                name="fullName"
-                type="text"
-                required
-                placeholder="e.g. Dr. Chisomo Banda"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-          </>
-        )}
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Email address
-          </label>
-          <input
-            name="email"
-            type="email"
-            required
-            placeholder="clinician@rehabpro.org"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+      <div className="auth-shell">
+        <aside className="auth-visual">
+          <Image
+            src="/care/rehab-1.jpg"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 760px) 100vw, 46vw"
+            className="auth-visual-image"
           />
-        </div>
+          <div className="auth-visual-shade" />
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Password (min. 6 characters)
-          </label>
-          <input
-            name="password"
-            type="password"
-            minLength={6}
-            required
-            placeholder="••••••••"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-          />
-        </div>
+          <Link href="/" className="auth-visual-brand" aria-label="RehabPro home">
+            <span className="auth-brand-mark">R</span>
+            <span>Rehab<span>Pro</span></span>
+          </Link>
 
-        <SubmitButton isRegistering={isRegistering} />
-      </form>
-    </div>
+          <div className="auth-visual-content">
+            <span className="auth-visual-kicker">
+              <HeartHandshake aria-hidden="true" className="h-4 w-4" />
+              Better care, together
+            </span>
+            <h2>Every step forward matters.</h2>
+            <p>
+              One thoughtful workspace to support your clients, your care team,
+              and the work that brings them together.
+            </p>
+            <div className="auth-visual-proof">
+              <span className="auth-proof-icon">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+              </span>
+              <span>
+                <strong>Care-team focused</strong>
+                <small>Private, connected centre workspace</small>
+              </span>
+            </div>
+          </div>
+
+          <span className="auth-visual-caption">
+            Rehabilitation is a journey. We help your team move it forward.
+          </span>
+        </aside>
+
+        <section className="auth-panel" aria-labelledby="auth-title">
+          <div className="auth-panel-top">
+            <Link href="/" className="auth-mobile-brand" aria-label="RehabPro home">
+              <span className="auth-brand-mark">R</span>
+              <span>Rehab<span>Pro</span></span>
+            </Link>
+            <Link href="/" className="auth-back">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+              <span>Back to website</span>
+            </Link>
+          </div>
+
+          <div key={isRegistering ? 'register-heading' : 'signin-heading'} className="auth-heading">
+            <span className="auth-heading-kicker">
+              {isRegistering ? 'Start with RehabPro' : 'Your care workspace'}
+            </span>
+            <h1 id="auth-title">
+              {isRegistering ? 'Create your centre' : 'Welcome back'}
+            </h1>
+            <p>
+              {isRegistering
+                ? 'Set up your rehabilitation centre workspace in just a few steps.'
+                : 'Sign in to continue caring for your clients and team.'}
+            </p>
+          </div>
+
+          <div className="auth-switch" aria-label="Choose an account option">
+            <span
+              className={`auth-switch-indicator${isRegistering ? ' auth-switch-register' : ''}`}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              onClick={() => setIsRegistering(false)}
+              aria-pressed={!isRegistering}
+              className={`auth-switch-option${!isRegistering ? ' auth-switch-selected' : ''}`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsRegistering(true)}
+              aria-pressed={isRegistering}
+              className={`auth-switch-option${isRegistering ? ' auth-switch-selected' : ''}`}
+            >
+              New centre
+            </button>
+          </div>
+
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <form
+            action={isRegistering ? signupNewCentre : login}
+            className="auth-form"
+          >
+            {isRegistering && (
+              <div key="register-fields" className="auth-extra-fields">
+                <div className="auth-field">
+                  <label htmlFor="plan">Subscription plan</label>
+                  <div className="auth-input-wrap">
+                    <ShieldCheck aria-hidden="true" className="auth-input-icon" />
+                    <select
+                      id="plan"
+                      name="plan"
+                      value={selectedPlan}
+                      onChange={(e) => setSelectedPlan(e.target.value as PlanTier)}
+                      className="auth-input auth-select"
+                    >
+                      <option value="basic">Basic — $29/mo (Up to 5 users)</option>
+                      <option value="professional">
+                        Professional — $79/mo (Up to 20 users)
+                      </option>
+                      <option value="enterprise">
+                        Enterprise — Custom (Unlimited users)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="auth-field">
+                  <label htmlFor="centreName">Rehabilitation centre name</label>
+                  <div className="auth-input-wrap">
+                    <Building2 aria-hidden="true" className="auth-input-icon" />
+                    <input
+                      id="centreName"
+                      name="centreName"
+                      type="text"
+                      required
+                      autoComplete="organization"
+                      placeholder="e.g. Mzuzu Rehab Centre"
+                      className="auth-input"
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-field">
+                  <label htmlFor="fullName">Your full name</label>
+                  <div className="auth-input-wrap">
+                    <UserRound aria-hidden="true" className="auth-input-icon" />
+                    <input
+                      id="fullName"
+                      name="fullName"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      placeholder="e.g. Dr. Chisomo Banda"
+                      className="auth-input"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="auth-field">
+              <label htmlFor="email">Email address</label>
+              <div className="auth-input-wrap">
+                <Mail aria-hidden="true" className="auth-input-icon" />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@rehabcentre.org"
+                  className="auth-input"
+                />
+              </div>
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor="password">Password</label>
+              <div className="auth-input-wrap">
+                <LockKeyhole aria-hidden="true" className="auth-input-icon" />
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  minLength={6}
+                  required
+                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                  placeholder="At least 6 characters"
+                  className="auth-input"
+                />
+              </div>
+              <span className="auth-field-hint">
+                {isRegistering
+                  ? 'Use at least 6 characters.'
+                  : 'Use the password linked to your account.'}
+              </span>
+            </div>
+
+            <SubmitButton isRegistering={isRegistering} />
+          </form>
+
+          <p className="auth-privacy-note">
+            <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+            Your centre workspace is private and protected.
+          </p>
+        </section>
+      </div>
+    </main>
   )
 }
 
@@ -202,11 +293,12 @@ function LoginSearchParamsReader() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+    <div className="login-page-root">
       <Suspense
         fallback={
-          <div className="w-full max-w-md bg-white border border-gray-300 rounded-xl p-8 text-center text-gray-500">
-            Loading RehabPro...
+          <div className="auth-loading">
+            <span className="auth-brand-mark">R</span>
+            Loading your workspace...
           </div>
         }
       >
