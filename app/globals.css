@@ -1369,8 +1369,8 @@ body {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgb(9 26 24 / 42%) 0%, rgb(9 26 24 / 30%) 42%, rgb(9 26 24 / 64%) 100%),
-    linear-gradient(180deg, rgb(8 22 21 / 30%) 0%, transparent 42%, rgb(8 22 21 / 38%) 100%);
+    linear-gradient(90deg, rgb(9 26 24 / 58%) 0%, rgb(9 26 24 / 48%) 42%, rgb(9 26 24 / 74%) 100%),
+    linear-gradient(180deg, rgb(8 22 21 / 40%) 0%, rgb(8 22 21 / 16%) 42%, rgb(8 22 21 / 50%) 100%);
 }
 
 .auth-shell {
@@ -1520,8 +1520,8 @@ body {
 
   .auth-background-shade {
     background:
-      linear-gradient(180deg, rgb(9 26 24 / 48%) 0%, rgb(9 26 24 / 34%) 42%, rgb(9 26 24 / 70%) 100%),
-      rgb(9 26 24 / 12%);
+      linear-gradient(180deg, rgb(9 26 24 / 60%) 0%, rgb(9 26 24 / 48%) 42%, rgb(9 26 24 / 78%) 100%),
+      rgb(9 26 24 / 20%);
   }
 
   .auth-shell {
