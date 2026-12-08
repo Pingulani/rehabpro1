@@ -18,43 +18,70 @@ export default function ScrollPhotoBackground() {
 
   useEffect(() => {
     let frame = 0
+    let currentPosition = 0
+    let targetPosition = 0
 
-    const updatePhotos = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const scrollableHeight =
-          document.documentElement.scrollHeight - window.innerHeight
-        const scrollProgress =
-          scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0
-        const photoPosition =
-          Math.max(0, Math.min(1, scrollProgress)) *
-          (SCROLL_PHOTOS.length - 1)
-        const prefersReducedMotion = window.matchMedia(
-          '(prefers-reduced-motion: reduce)',
-        ).matches
+    const renderPhotos = () => {
+      frame = 0
+      const prefersReducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
 
-        backgroundRef.current
-          ?.querySelectorAll<HTMLImageElement>('.scroll-background-image')
-          .forEach((image, index) => {
-            const distance = Math.abs(photoPosition - index)
-            const opacity = Math.max(0, 1 - distance)
+      if (prefersReducedMotion) {
+        currentPosition = Math.round(targetPosition)
+      } else {
+        currentPosition += (targetPosition - currentPosition) * 0.045
+        if (Math.abs(targetPosition - currentPosition) < 0.001) {
+          currentPosition = targetPosition
+        }
+      }
 
-            image.style.opacity = String(opacity)
-            image.style.transform = prefersReducedMotion
-              ? 'none'
-              : `scale(${1.06 - opacity * 0.025})`
-          })
-      })
+      backgroundRef.current
+        ?.querySelectorAll<HTMLImageElement>('.scroll-background-image')
+        .forEach((image, index) => {
+          const distance = Math.abs(currentPosition - index)
+          const linearOpacity = Math.max(0, 1 - distance)
+          const opacity =
+            linearOpacity * linearOpacity * (3 - 2 * linearOpacity)
+
+          image.style.opacity = String(opacity)
+          image.style.transform = prefersReducedMotion
+            ? 'none'
+            : `scale(${1.06 - opacity * 0.025})`
+        })
+
+      if (
+        !prefersReducedMotion &&
+        Math.abs(targetPosition - currentPosition) >= 0.001
+      ) {
+        frame = requestAnimationFrame(renderPhotos)
+      }
     }
 
-    updatePhotos()
-    window.addEventListener('scroll', updatePhotos, { passive: true })
-    window.addEventListener('resize', updatePhotos)
+    const updateScrollTarget = () => {
+      const scrollableHeight =
+        document.documentElement.scrollHeight - window.innerHeight
+      const scrollProgress =
+        scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0
+
+      targetPosition =
+        Math.max(0, Math.min(1, scrollProgress)) * (SCROLL_PHOTOS.length - 1)
+
+      if (frame === 0) {
+        frame = requestAnimationFrame(renderPhotos)
+      }
+    }
+
+    updateScrollTarget()
+    window.addEventListener('scroll', updateScrollTarget, { passive: true })
+    window.addEventListener('resize', updateScrollTarget)
 
     return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', updatePhotos)
-      window.removeEventListener('resize', updatePhotos)
+      if (frame !== 0) {
+        cancelAnimationFrame(frame)
+      }
+      window.removeEventListener('scroll', updateScrollTarget)
+      window.removeEventListener('resize', updateScrollTarget)
     }
   }, [])
 
