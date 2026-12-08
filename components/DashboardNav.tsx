@@ -8,6 +8,7 @@ import {
   Calendar,
   CalendarOff,
   ClipboardCheck,
+  CreditCard,
   LayoutDashboard,
   Palette,
   Users,
@@ -50,12 +51,6 @@ const NAV_ITEMS = [
     icon: CalendarOff,
     exact: false,
   },
-<<<<<<< HEAD
-]
-
-const UPCOMING_ITEMS = [
-  { label: 'Requisitions & Events', version: 'v0.8', icon: ClipboardCheck },
-=======
   {
     label: 'Requisitions & Events',
     href: '/dashboard/operations',
@@ -72,7 +67,6 @@ const UPCOMING_ITEMS = [
 
 const UPCOMING_ITEMS = [
   { label: 'Centre Branding', version: 'v1.0', icon: Palette },
->>>>>>> 031cb69 (Payroll management)
 ]
 
 export function DashboardNav() {
