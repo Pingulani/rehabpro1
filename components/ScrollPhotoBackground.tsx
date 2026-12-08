@@ -4,13 +4,12 @@ import Image from 'next/image'
 import { useEffect, useRef } from 'react'
 
 const SCROLL_PHOTOS = [
-  '/care/rehab-1.jpg',
-  '/care/rehab-2.jpg',
-  '/care/rehab-3.jpg',
-  '/care/rehab-4.jpg',
-  '/care/rehab-5.jpg',
-  '/care/rehab-6.jpg',
-  '/care/rehab-7.jpg',
+  '/care/landing-clinical-notes.jpg',
+  '/care/landing-clinician.jpg',
+  '/care/landing-doctor.jpg',
+  '/care/landing-mobility-therapy.jpg',
+  '/care/landing-rehab-walking.jpg',
+  '/care/landing-support-group.jpg',
 ]
 
 const LAST_STARTING_PHOTO_KEY = 'rehabpro-landing-starting-photo'

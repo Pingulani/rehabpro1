@@ -190,7 +190,7 @@ export default function LandingPage() {
               aria-label="A therapist leading a supportive group session"
             >
               <Image
-                src="/care/rehab-6.jpg"
+                src="/care/landing-support-group.jpg"
                 alt=""
                 fill
                 sizes="(max-width: 900px) 100vw, 50vw"
