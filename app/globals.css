@@ -51,8 +51,8 @@ body {
   inset: 0;
   object-fit: cover;
   opacity: 0;
-  transform: scale(1.035);
-  transition: opacity 650ms ease;
+  transform: scale(1.06);
+  will-change: opacity, transform;
 }
 
 .scroll-background-image.is-active {
@@ -62,7 +62,12 @@ body {
 .scroll-background-tint {
   position: absolute;
   inset: 0;
-  background: rgb(248 251 249 / 62%);
+  background: linear-gradient(
+    180deg,
+    rgb(248 251 249 / 24%) 0%,
+    rgb(248 251 249 / 36%) 52%,
+    rgb(248 251 249 / 28%) 100%
+  );
 }
 
 .landing-container {
@@ -78,8 +83,8 @@ body {
   overflow: hidden;
   border-bottom: 1px solid #e8efec;
   background:
-    radial-gradient(ellipse at 82% 18%, rgb(200 235 224 / 30%), transparent 36%),
-    linear-gradient(135deg, rgb(241 248 245 / 72%) 0%, rgb(251 253 252 / 68%) 54%, rgb(245 250 248 / 72%) 100%);
+    radial-gradient(ellipse at 82% 18%, rgb(200 235 224 / 18%), transparent 36%),
+    linear-gradient(135deg, rgb(241 248 245 / 54%) 0%, rgb(251 253 252 / 48%) 54%, rgb(245 250 248 / 54%) 100%);
 }
 
 .hero-grid {
@@ -92,6 +97,12 @@ body {
 
 .hero-copy {
   max-width: 610px;
+  border: 1px solid rgb(255 255 255 / 74%);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 78%);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: 0 16px 42px rgb(23 51 49 / 8%);
+  backdrop-filter: blur(8px);
 }
 
 .hero-eyebrow,
@@ -308,7 +319,13 @@ body {
 .section-heading {
   max-width: 690px;
   margin-inline: auto;
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 1.2rem;
+  background: rgb(255 255 255 / 84%);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: 0 14px 36px rgb(23 51 49 / 7%);
   text-align: center;
+  backdrop-filter: blur(8px);
 }
 
 .section-heading h2,
@@ -379,7 +396,7 @@ body {
 
 .pricing-section {
   border-block: 1px solid #e4ece8;
-  background: rgb(245 249 247 / 82%);
+  background: rgb(245 249 247 / 72%);
   padding-block: clamp(4rem, 7vw, 6.5rem);
 }
 
@@ -548,6 +565,7 @@ body {
 
 .landing-footer {
   border-top: 1px solid var(--landing-border);
+  background: rgb(255 255 255 / 78%);
   padding-block: 1.6rem;
   color: #657570;
   font-size: 0.82rem;
@@ -670,6 +688,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .scroll-background-image {
     transition: none;
+    will-change: auto;
   }
 
   .hero-primary,

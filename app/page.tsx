@@ -195,7 +195,6 @@ export default function LandingPage() {
                 fill
                 sizes="(max-width: 900px) 100vw, 50vw"
                 className="hero-image"
-                preload
               />
               <div className="hero-photo-shade" />
               <div className="hero-photo-label">

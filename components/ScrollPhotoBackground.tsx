@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 const SCROLL_PHOTOS = [
   '/care/rehab-1.jpg',
@@ -14,42 +14,52 @@ const SCROLL_PHOTOS = [
 ]
 
 export default function ScrollPhotoBackground() {
-  const [activePhoto, setActivePhoto] = useState(0)
+  const backgroundRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let frame = 0
 
-    const updateActivePhoto = () => {
+    const updatePhotos = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const scrollableHeight =
           document.documentElement.scrollHeight - window.innerHeight
         const scrollProgress =
           scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0
-        const photoIndex = Math.min(
-          SCROLL_PHOTOS.length - 1,
-          Math.floor(scrollProgress * SCROLL_PHOTOS.length),
-        )
+        const photoPosition =
+          Math.max(0, Math.min(1, scrollProgress)) *
+          (SCROLL_PHOTOS.length - 1)
+        const prefersReducedMotion = window.matchMedia(
+          '(prefers-reduced-motion: reduce)',
+        ).matches
 
-        setActivePhoto((currentPhoto) =>
-          currentPhoto === photoIndex ? currentPhoto : photoIndex,
-        )
+        backgroundRef.current
+          ?.querySelectorAll<HTMLImageElement>('.scroll-background-image')
+          .forEach((image, index) => {
+            const distance = Math.abs(photoPosition - index)
+            const opacity = Math.max(0, 1 - distance)
+
+            image.style.opacity = String(opacity)
+            image.style.transform = prefersReducedMotion
+              ? 'none'
+              : `scale(${1.06 - opacity * 0.025})`
+          })
       })
     }
 
-    updateActivePhoto()
-    window.addEventListener('scroll', updateActivePhoto, { passive: true })
-    window.addEventListener('resize', updateActivePhoto)
+    updatePhotos()
+    window.addEventListener('scroll', updatePhotos, { passive: true })
+    window.addEventListener('resize', updatePhotos)
 
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', updateActivePhoto)
-      window.removeEventListener('resize', updateActivePhoto)
+      window.removeEventListener('scroll', updatePhotos)
+      window.removeEventListener('resize', updatePhotos)
     }
   }, [])
 
   return (
-    <div className="scroll-background" aria-hidden="true">
+    <div ref={backgroundRef} className="scroll-background" aria-hidden="true">
       {SCROLL_PHOTOS.map((photo, index) => (
         <Image
           key={photo}
@@ -57,8 +67,7 @@ export default function ScrollPhotoBackground() {
           alt=""
           fill
           sizes="100vw"
-          className={`scroll-background-image${index === activePhoto ? ' is-active' : ''}`}
-          preload={index === 0}
+          className={`scroll-background-image${index === 0 ? ' is-active' : ''}`}
         />
       ))}
       <div className="scroll-background-tint" />
