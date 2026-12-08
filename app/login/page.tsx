@@ -61,21 +61,22 @@ function LoginFormInner({
 
   return (
     <main className="auth-page">
+      <div className="auth-background" aria-hidden="true">
+        <Image
+          src="/care/rehab-7.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="auth-background-image"
+        />
+        <div className="auth-background-shade" />
+      </div>
       <div className="auth-orb auth-orb-one" aria-hidden="true" />
       <div className="auth-orb auth-orb-two" aria-hidden="true" />
 
       <div className="auth-shell">
         <aside className="auth-visual">
-          <Image
-            src="/care/rehab-1.jpg"
-            alt=""
-            fill
-            priority
-            sizes="(max-width: 760px) 100vw, 46vw"
-            className="auth-visual-image"
-          />
-          <div className="auth-visual-shade" />
-
           <Link href="/" className="auth-visual-brand" aria-label="RehabPro home">
             <span className="auth-brand-mark">R</span>
             <span>Rehab<span>Pro</span></span>

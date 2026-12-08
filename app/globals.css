@@ -1338,3 +1338,238 @@ body {
     transition: none;
   }
 }
+
+.auth-page {
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #102725;
+}
+
+.auth-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: #102725;
+  pointer-events: none;
+}
+
+.auth-background-image {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.auth-background-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(9 26 24 / 42%) 0%, rgb(9 26 24 / 30%) 42%, rgb(9 26 24 / 64%) 100%),
+    linear-gradient(180deg, rgb(8 22 21 / 30%) 0%, transparent 42%, rgb(8 22 21 / 38%) 100%);
+}
+
+.auth-shell {
+  width: min(100%, 1220px);
+  min-height: calc(100svh - 3rem);
+  grid-template-columns: minmax(0, 1.1fr) minmax(390px, 0.88fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-visual {
+  min-height: 0;
+  justify-content: space-between;
+  overflow: visible;
+  background: transparent;
+}
+
+.auth-visual-brand {
+  margin: 0.5rem 0 0 1rem;
+}
+
+.auth-visual-content {
+  max-width: 550px;
+  padding: 2rem 1rem 2rem;
+}
+
+.auth-visual-caption {
+  padding: 0 1rem 0.5rem;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 490px;
+  justify-self: end;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 1.35rem;
+  background: rgb(12 30 28 / 72%);
+  padding: clamp(1.6rem, 3vw, 2.5rem);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.auth-mobile-brand {
+  color: white;
+}
+
+.auth-mobile-brand .auth-brand-mark {
+  border-color: rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 14%);
+  color: white;
+}
+
+.auth-back {
+  color: rgb(255 255 255 / 72%);
+}
+
+.auth-back:hover {
+  color: #b7eed5;
+}
+
+.auth-heading h1 {
+  color: white;
+}
+
+.auth-heading p {
+  color: rgb(255 255 255 / 72%);
+}
+
+.auth-switch {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 8%);
+}
+
+.auth-switch-indicator {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 19%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
+}
+
+.auth-switch-option {
+  color: rgb(255 255 255 / 66%);
+}
+
+.auth-switch-selected {
+  color: white;
+}
+
+.auth-field label {
+  color: rgb(255 255 255 / 88%);
+}
+
+.auth-input-icon {
+  color: rgb(255 255 255 / 58%);
+}
+
+.auth-input {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 9%);
+  color: white;
+}
+
+.auth-input::placeholder {
+  color: rgb(255 255 255 / 50%);
+}
+
+.auth-input:focus {
+  border-color: #9cddc4;
+  background: rgb(255 255 255 / 13%);
+  box-shadow: 0 0 0 3px rgb(156 221 196 / 15%);
+}
+
+.auth-input option {
+  background: #173330;
+  color: white;
+}
+
+.auth-field-hint,
+.auth-privacy-note {
+  color: rgb(255 255 255 / 62%);
+}
+
+.auth-privacy-note svg {
+  color: #a5e1c8;
+}
+
+.auth-loading {
+  border-color: rgb(255 255 255 / 24%);
+  background: rgb(12 30 28 / 78%);
+  color: white;
+  backdrop-filter: blur(18px);
+}
+
+@media (max-width: 760px) {
+  .auth-page {
+    padding: 1rem;
+  }
+
+  .auth-background-image {
+    object-position: 42% center;
+  }
+
+  .auth-background-shade {
+    background:
+      linear-gradient(180deg, rgb(9 26 24 / 48%) 0%, rgb(9 26 24 / 34%) 42%, rgb(9 26 24 / 70%) 100%),
+      rgb(9 26 24 / 12%);
+  }
+
+  .auth-shell {
+    width: min(100%, 520px);
+    min-height: 0;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    margin-block: auto;
+    overflow: visible;
+  }
+
+  .auth-visual {
+    min-height: 0;
+    padding: 0.35rem 0.2rem 0.65rem;
+  }
+
+  .auth-visual-brand,
+  .auth-visual-caption {
+    display: none;
+  }
+
+  .auth-visual-content {
+    max-width: 480px;
+    padding: 0;
+  }
+
+  .auth-visual-content h2 {
+    margin-top: 0.7rem;
+  }
+
+  .auth-visual-content > p {
+    margin-top: 0.45rem;
+  }
+
+  .auth-panel {
+    max-width: none;
+    justify-self: stretch;
+    border-radius: 1.1rem;
+    padding: clamp(1.3rem, 5vw, 2rem);
+  }
+
+  .auth-panel-top {
+    margin-bottom: 1.3rem;
+  }
+
+  .auth-mobile-brand {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-page {
+    padding: 0.7rem;
+  }
+}
