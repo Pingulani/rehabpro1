@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import ScrollPhotoBackground from '../components/ScrollPhotoBackground'
+import LandingBackgroundSlideshow from '../components/LandingBackgroundSlideshow'
 import {
   Activity,
   Calendar,
@@ -107,7 +107,7 @@ const PLANS = [
 export default function LandingPage() {
   return (
     <div className="landing-page min-h-screen text-gray-900">
-      <ScrollPhotoBackground />
+      <LandingBackgroundSlideshow />
       <header className="landing-header sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="landing-container flex items-center justify-between py-4">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="RehabPro home">

@@ -37,7 +37,7 @@ body {
   color: var(--landing-ink);
 }
 
-.scroll-background {
+.landing-background {
   position: fixed;
   z-index: -1;
   inset: 0;
@@ -46,20 +46,24 @@ body {
   pointer-events: none;
 }
 
-.scroll-background-image {
+.landing-background-image {
   position: absolute;
   inset: 0;
   object-fit: cover;
   opacity: 0;
-  transform: scale(1.06);
+  transform: scale(1.045);
   will-change: opacity, transform;
+  transition:
+    opacity 900ms ease-in-out,
+    transform 3000ms ease-out;
 }
 
-.scroll-background-image.is-active {
+.landing-background-image.is-active {
   opacity: 1;
+  transform: scale(1);
 }
 
-.scroll-background-tint {
+.landing-background-tint {
   position: absolute;
   inset: 0;
   background: linear-gradient(
@@ -686,7 +690,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-background-image {
+  .landing-background-image {
     transition: none;
     will-change: auto;
   }
