@@ -13,6 +13,8 @@ const SCROLL_PHOTOS = [
   '/care/rehab-7.jpg',
 ]
 
+const LAST_STARTING_PHOTO_KEY = 'rehabpro-landing-starting-photo'
+
 export default function ScrollPhotoBackground() {
   const backgroundRef = useRef<HTMLDivElement>(null)
 
@@ -20,6 +22,19 @@ export default function ScrollPhotoBackground() {
     let frame = 0
     let currentPosition = 0
     let targetPosition = 0
+    const previousStart = window.sessionStorage.getItem(
+      LAST_STARTING_PHOTO_KEY,
+    )
+    const startingOptions = SCROLL_PHOTOS.map((_, index) => index).filter(
+      (index) => index !== 5 && String(index) !== previousStart,
+    )
+    const startingIndex =
+      startingOptions[Math.floor(Math.random() * startingOptions.length)]
+
+    window.sessionStorage.setItem(
+      LAST_STARTING_PHOTO_KEY,
+      String(startingIndex),
+    )
 
     const renderPhotos = () => {
       frame = 0
@@ -39,7 +54,10 @@ export default function ScrollPhotoBackground() {
       backgroundRef.current
         ?.querySelectorAll<HTMLImageElement>('.scroll-background-image')
         .forEach((image, index) => {
-          const distance = Math.abs(currentPosition - index)
+          const sequenceIndex =
+            (index - startingIndex + SCROLL_PHOTOS.length) %
+            SCROLL_PHOTOS.length
+          const distance = Math.abs(currentPosition - sequenceIndex)
           const linearOpacity = Math.max(0, 1 - distance)
           const opacity =
             linearOpacity * linearOpacity * (3 - 2 * linearOpacity)
