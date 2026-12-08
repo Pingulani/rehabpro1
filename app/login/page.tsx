@@ -63,7 +63,7 @@ function LoginFormInner({
     <main className="auth-page">
       <div className="auth-background" aria-hidden="true">
         <Image
-          src="/care/landing-rehab-walking.jpg"
+          src="/care/rehab-4.jpg"
           alt=""
           fill
           priority
