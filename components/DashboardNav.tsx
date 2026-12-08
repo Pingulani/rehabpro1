@@ -8,6 +8,7 @@ import {
   Calendar,
   CalendarOff,
   ClipboardCheck,
+  CreditCard,
   LayoutDashboard,
   Users,
 } from 'lucide-react'
@@ -49,10 +50,16 @@ const NAV_ITEMS = [
     icon: CalendarOff,
     exact: false,
   },
+  {
+    label: 'Requisitions & Events',
+    href: '/dashboard/operations',
+    icon: ClipboardCheck,
+    exact: false,
+  },
 ]
 
 const UPCOMING_ITEMS = [
-  { label: 'Requisitions & Events', version: 'v0.8', icon: ClipboardCheck },
+  { label: 'Payroll Management', version: 'v0.9', icon: CreditCard },
 ]
 
 export function DashboardNav() {
