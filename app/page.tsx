@@ -187,10 +187,10 @@ export default function LandingPage() {
             <div
               className="hero-visual"
               role="img"
-              aria-label="A rehabilitation team supporting a client during mobility training"
+              aria-label="A therapist leading a supportive group session"
             >
               <Image
-                src="/care/rehab-1.jpg"
+                src="/care/rehab-6.jpg"
                 alt=""
                 fill
                 sizes="(max-width: 900px) 100vw, 50vw"
