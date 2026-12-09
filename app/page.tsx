@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import LandingBackgroundSlideshow from '../components/LandingBackgroundSlideshow'
 import {
   Activity,
@@ -184,31 +183,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div
-              className="hero-visual"
-              role="img"
-              aria-label="A therapist leading a supportive group session"
-            >
-              <Image
-                src="/care/landing-support-group.jpg"
-                alt=""
-                fill
-                sizes="(max-width: 900px) 100vw, 50vw"
-                className="hero-image"
-              />
-              <div className="hero-photo-shade" />
-              <div className="hero-photo-label">
-                <span className="hero-photo-icon"><HeartHandshake aria-hidden="true" className="h-5 w-5" /></span>
-                <div>
-                  <strong>People first. Progress together.</strong>
-                  <span>Connected tools for every step of care.</span>
-                </div>
-              </div>
-              <div className="hero-photo-tag">
-                <span className="hero-live-dot" />
-                Care that moves forward
-              </div>
-            </div>
           </div>
         </section>
 
