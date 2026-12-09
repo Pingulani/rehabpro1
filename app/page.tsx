@@ -47,7 +47,7 @@ const FEATURES = [
   {
     title: 'Integrated Payroll & Multi-Tenancy',
     description:
-      'Automated payslip generation tied to attendance and leave, backed by strict organization-level data isolation.',
+      'Monthly payroll register and printable payslips with strict organization-level data isolation.',
     icon: CreditCard,
   },
 ]
@@ -96,7 +96,7 @@ const PLANS = [
     cta: 'Register Enterprise Centre',
     highlights: [
       'Everything in Professional',
-      'Automated payroll & payslip register',
+      'Monthly MWK payroll register & payslip records',
       'White-label centre logo & branding',
       'Dedicated onboarding & priority support',
     ],

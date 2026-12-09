@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Activity,
+  Banknote,
   Briefcase,
   Calendar,
   CalendarOff,
@@ -107,6 +108,17 @@ export function DashboardNav() {
         >
           <Calendar className="h-4 w-4 shrink-0" />
           <span>Events &amp; Meetings</span>
+        </Link>
+        <Link
+          href="/dashboard/payroll"
+          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+            pathname.startsWith('/dashboard/payroll')
+              ? 'border border-teal-200 bg-teal-50 text-teal-700'
+              : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+          }`}
+        >
+          <Banknote className="h-4 w-4 shrink-0" />
+          <span>Payroll &amp; Payslips</span>
         </Link>
       </div>
     </nav>

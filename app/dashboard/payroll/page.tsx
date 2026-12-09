@@ -1,103 +1,133 @@
-import Link from 'next/link'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import {
-  BadgeDollarSign,
-  Building2,
-  CheckCircle2,
-  CreditCard,
-  FileSpreadsheet,
-  Printer,
-  SlidersHorizontal,
-  Users,
-} from 'lucide-react'
+import { Banknote, CalendarDays } from 'lucide-react'
 import { createClient } from '../../../utils/supabase/server'
 import {
-  generatePayrollRun,
-  saveSalaryStructure,
-  togglePayslipPaid,
-  updatePayrollRunStatus,
+  saveMonthlyPayrollDraft,
+  transitionMonthlyPayroll,
 } from './actions'
+import { PrintPayslipButton } from './PrintPayslipButton'
 
 export const instant = false
 
-interface StaffOption {
+interface PayrollRun {
   id: string
-  full_name: string
-  email: string | null
-  role: string
-}
-
-interface SalaryStructureRow {
-  id: string
-  staff_id: string
-  pay_frequency: string
-  base_salary: number
-  housing_allowance: number
-  transport_allowance: number
-  other_allowances: number
-  tax_rate_pct: number
-  pension_deduction: number
-  other_deductions: number
-  overtime_hourly_rate: number
-  bank_name: string | null
-  bank_account_number: string | null
-}
-
-interface PayrollRunRow {
-  id: string
-  pay_period: string
   period_start: string
   period_end: string
   status: string
-  total_gross: number
-  total_deductions: number
-  total_net: number
+  currency_code: string
   created_at: string
 }
 
-interface PayslipRow {
+interface PayrollEntry {
   id: string
   payroll_run_id: string
   staff_id: string
-  pay_period: string
-  base_salary: number
-  allowances_total: number
-  overtime_hours: number
-  overtime_pay: number
-  unpaid_leave_days: number
-  unpaid_leave_deduction: number
-  tax_deduction: number
-  other_deductions: number
-  gross_pay: number
+  base_pay: number
+  allowances: number
+  deductions: number
   net_pay: number
-  payment_status: string
-  notes: string | null
+  staff?: { full_name: string } | { full_name: string }[] | null
+  run?: {
+    id: string
+    period_start: string
+    period_end: string
+    status: string
+    currency_code: string
+  } | {
+    id: string
+    period_start: string
+    period_end: string
+    status: string
+    currency_code: string
+  }[] | null
 }
 
-function formatMoney(amount: number) {
-  return `$${Number(amount || 0).toLocaleString('en-US', {
+interface ActiveStaff {
+  id: string
+  full_name: string
+}
+
+function money(value: number) {
+  return `${Number(value || 0).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`
+  })} MWK`
 }
 
-function RunStatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    draft: 'bg-amber-50 text-amber-700 border-amber-200',
-    finalized: 'bg-teal-50 text-teal-700 border-teal-200',
-    paid: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  }
+function displayMonth(periodStart: string) {
+  return new Date(`${periodStart}T00:00:00`).toLocaleDateString('en-MW', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
 
+function PayrollStatus({ status }: { status: string }) {
+  const styles: Record<string, string> = {
+    draft: 'border-amber-200 bg-amber-50 text-amber-800',
+    approved: 'border-blue-200 bg-blue-50 text-blue-800',
+    paid: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  }
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${
-        styles[status] || styles.draft
-      }`}
+      className={`rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${styles[status] || styles.draft}`}
     >
       {status}
     </span>
+  )
+}
+
+function Payslip({
+  entry,
+  periodStart,
+  status,
+  staffName,
+}: {
+  entry: PayrollEntry
+  periodStart: string
+  status: string
+  staffName: string
+}) {
+  const targetId = `payslip-${entry.id}`
+  return (
+    <article
+      id={targetId}
+      className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="font-bold text-gray-900">{staffName}</h3>
+          <p className="text-xs text-gray-500">{displayMonth(periodStart)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <PayrollStatus status={status} />
+          <PrintPayslipButton targetId={targetId} />
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-xs text-gray-500">Base pay</dt>
+          <dd className="font-semibold text-gray-900">{money(entry.base_pay)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-gray-500">Allowances</dt>
+          <dd className="font-semibold text-gray-900">{money(entry.allowances)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-gray-500">Manual deductions</dt>
+          <dd className="font-semibold text-gray-900">{money(entry.deductions)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-gray-500">Net pay</dt>
+          <dd className="font-bold text-teal-700">{money(entry.net_pay)}</dd>
+        </div>
+      </dl>
+      <p className="text-[11px] text-gray-500">
+        Net pay is calculated from entered base pay and allowances, less manually
+        entered deductions. This record does not confirm a bank transfer.
+      </p>
+    </article>
   )
 }
 
@@ -105,786 +135,395 @@ async function PayrollContent({
   searchParamsPromise,
 }: {
   searchParamsPromise: Promise<{
-    run?: string
+    month?: string
     error?: string
     success?: string
   }>
 }) {
   await connection()
   const params = await searchParamsPromise
-  const selectedRunId = params.run
-  const errorMessage = params.error
-  const successMessage = params.success
-
+  const currentMonth = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Blantyre',
+    year: 'numeric',
+    month: '2-digit',
+  }).format(new Date())
+  const selectedMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month || '')
+    ? params.month!
+    : currentMonth
+  const selectedStart = `${selectedMonth}-01`
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
+  if (!user) redirect('/login')
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+
+  if (profileError || !profile?.organization_id || profile.status !== 'active') {
     redirect('/login')
   }
 
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const defaultPeriodLabel = now.toLocaleString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  })
-  const defaultStart = `${year}-${month}-01`
-  const lastDay = new Date(year, now.getMonth() + 1, 0).getDate()
-  const defaultEnd = `${year}-${month}-${String(lastDay).padStart(2, '0')}`
+  const isAdmin = profile.role === 'centre_admin'
 
-  const [
-    { data: myProfile },
-    { data: staffData },
-    { data: structuresData },
-    { data: runsData },
-    { data: payslipsData },
-  ] = await Promise.all([
-    supabase.from('profiles').select('role, full_name').eq('id', user.id).single(),
-    supabase
-      .from('profiles')
-      .select('id, full_name, email, role')
-      .eq('status', 'active')
-      .order('full_name', { ascending: true }),
-    supabase.from('staff_salary_structures').select('*'),
-    supabase
-      .from('payroll_runs')
-      .select('*')
-      .order('period_start', { ascending: false }),
-    supabase
-      .from('payslips')
-      .select('*')
-      .order('created_at', { ascending: false }),
-  ])
+  if (!isAdmin) {
+    const { data, error } = await supabase
+      .from('payroll_entries')
+      .select(
+        'id, payroll_run_id, staff_id, base_pay, allowances, deductions, net_pay, run:payroll_runs!inner(id, period_start, period_end, status, currency_code)'
+      )
+      .eq('staff_id', user.id)
+      .order('created_at', { ascending: false })
 
-  const isAdmin = myProfile?.role === 'centre_admin'
-  const staffList = (staffData as StaffOption[] | null) || []
-  const structures = (structuresData as SalaryStructureRow[] | null) || []
-  const runs = (runsData as PayrollRunRow[] | null) || []
-  const allPayslips = (payslipsData as PayslipRow[] | null) || []
+    if (error) {
+      throw new Error(`Could not load your payslips: ${error.message}`)
+    }
 
-  const staffMap = new Map<string, StaffOption>()
-  for (const s of staffList) {
-    staffMap.set(s.id, s)
+    const entries = (data as PayrollEntry[] | null) || []
+
+    return (
+      <div className="space-y-6">
+        <header>
+          <p className="flex items-center gap-2 text-sm font-semibold text-teal-700">
+            <Banknote className="h-4 w-4" />
+            Staff payroll
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900">My Payslips</h1>
+          <p className="mt-1 text-sm text-gray-600">
+            View and print payroll records published by your centre administrator.
+          </p>
+        </header>
+        {entries.length === 0 ? (
+          <div className="rounded-xl border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
+            No payslips are available yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {entries.map((entry) => {
+              const run = Array.isArray(entry.run) ? entry.run[0] : entry.run
+              if (!run) return null
+              return (
+                <Payslip
+                  key={entry.id}
+                  entry={entry}
+                  periodStart={run.period_start}
+                  status={run.status}
+                  staffName="Your payslip"
+                />
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
   }
 
-  const activeRun =
-    runs.find((r) => r.id === selectedRunId) || runs[0] || null
+  const [
+    { data: staffData, error: staffError },
+    { data: runData, error: runError },
+  ] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, full_name')
+      .eq('organization_id', profile.organization_id)
+      .eq('status', 'active')
+      .order('full_name', { ascending: true }),
+    supabase
+      .from('payroll_runs')
+      .select('id, period_start, period_end, status, currency_code, created_at')
+      .eq('organization_id', profile.organization_id)
+      .order('period_start', { ascending: false }),
+  ])
 
-  const displayedPayslips = activeRun
-    ? allPayslips.filter((p) => p.payroll_run_id === activeRun.id)
-    : allPayslips
+  if (staffError || runError) {
+    throw new Error(
+      `Could not load payroll: ${staffError?.message || runError?.message}`
+    )
+  }
 
-  const latestGross = Number(activeRun?.total_gross || 0)
-  const latestDeductions = Number(activeRun?.total_deductions || 0)
-  const latestNet = Number(activeRun?.total_net || 0)
+  const staff = (staffData as ActiveStaff[] | null) || []
+  const runs = (runData as PayrollRun[] | null) || []
+  const runIds = runs.map((run) => run.id)
+  let entries: PayrollEntry[] = []
+
+  if (runIds.length > 0) {
+    const { data, error } = await supabase
+      .from('payroll_entries')
+      .select(
+        'id, payroll_run_id, staff_id, base_pay, allowances, deductions, net_pay, staff:profiles!payroll_entries_staff_org_fkey(full_name)'
+      )
+      .eq('organization_id', profile.organization_id)
+      .in('payroll_run_id', runIds)
+
+    if (error) {
+      throw new Error(`Could not load payroll entries: ${error.message}`)
+    }
+    entries = (data as PayrollEntry[] | null) || []
+  }
+
+  const selectedRun = runs.find((run) => run.period_start === selectedStart)
+  const selectedEntries = selectedRun
+    ? entries.filter((entry) => entry.payroll_run_id === selectedRun.id)
+    : []
+  const selectedEntriesByStaff = new Map(
+    selectedEntries.map((entry) => [entry.staff_id, entry])
+  )
+  const staffNameById = new Map(staff.map((member) => [member.id, member.full_name]))
+  const entryCountByRun = new Map<string, number>()
+  for (const entry of entries) {
+    entryCountByRun.set(
+      entry.payroll_run_id,
+      (entryCountByRun.get(entry.payroll_run_id) || 0) + 1
+    )
+  }
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Payroll Management &amp; Payslips
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Configure salary structures, integrate leave &amp; overtime logs,
-            generate monthly payroll registers, and print staff payslips.
-          </p>
-        </div>
+      <header>
+        <p className="flex items-center gap-2 text-sm font-semibold text-teal-700">
+          <Banknote className="h-4 w-4" />
+          Centre operations
+        </p>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900">
+          Payroll &amp; Payslips
+        </h1>
+        <p className="mt-1 text-sm text-gray-600">
+          Prepare monthly payroll in MWK, review pay records, and track approval
+          and payment status.
+        </p>
+      </header>
 
-        <div className="flex items-center gap-2 text-xs font-medium bg-white border border-gray-200 px-3.5 py-2 rounded-lg text-gray-700">
-          <CreditCard className="w-4 h-4 text-teal-600" />
-          <span>
-            Active Pay Structures:{' '}
-            <strong className="text-gray-900">{structures.length}</strong> /{' '}
-            {staffList.length} staff
-          </span>
+      {params.error && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+          {params.error}
         </div>
-      </div>
-
-      {errorMessage && (
-        <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-          {errorMessage}
+      )}
+      {params.success && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+          {params.success}
         </div>
       )}
 
-      {successMessage && (
-        <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
-          {successMessage}
-        </div>
-      )}
-
-      {/* Admin KPI Strip */}
-      {isAdmin && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-gray-500">
-              Configured Staff
-            </p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {structures.length}
-            </p>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Ready for payroll runs
-            </p>
-          </div>
-
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-gray-500">
-              {activeRun ? `${activeRun.pay_period} Gross` : 'Latest Gross'}
-            </p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {formatMoney(latestGross)}
-            </p>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Base + allowances + overtime
-            </p>
-          </div>
-
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-gray-500">
-              Total Deductions
-            </p>
-            <p className="text-2xl font-bold text-amber-700 mt-1">
-              {formatMoney(latestDeductions)}
-            </p>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Tax, pension &amp; unpaid leave
-            </p>
-          </div>
-
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-gray-500">
-              Net Disbursement
-            </p>
-            <p className="text-2xl font-bold text-teal-700 mt-1">
-              {formatMoney(latestNet)}
-            </p>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Take-home payroll total
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Section 1 (Admin): Configure Staff Salary Structure + Existing Structures */}
-      {isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Salary Structure Form */}
-          <div className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-teal-600" />
-              Set Staff Salary Structure
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5 mb-4">
-              Define base pay, allowances, tax/pension deductions, overtime
-              rate, and bank account details.
-            </p>
-
-            <form action={saveSalaryStructure} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Staff Member *
-                  </label>
-                  <select
-                    name="staffId"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  >
-                    {staffList.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Pay Frequency
-                  </label>
-                  <select
-                    name="payFrequency"
-                    defaultValue="monthly"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  >
-                    <option value="monthly">Monthly</option>
-                    <option value="biweekly">Bi-Weekly</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Base Salary ($) *
-                  </label>
-                  <input
-                    name="baseSalary"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                    placeholder="1200.00"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Overtime Rate ($/hr)
-                  </label>
-                  <input
-                    name="overtimeHourlyRate"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Housing ($)
-                  </label>
-                  <input
-                    name="housingAllowance"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Transport ($)
-                  </label>
-                  <input
-                    name="transportAllowance"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Other Allow. ($)
-                  </label>
-                  <input
-                    name="otherAllowances"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Tax Rate (%)
-                  </label>
-                  <input
-                    name="taxRatePct"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
-                    defaultValue="0"
-                    className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Pension ($)
-                  </label>
-                  <input
-                    name="pensionDeduction"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Other Ded. ($)
-                  </label>
-                  <input
-                    name="otherDeductions"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    defaultValue="0"
-                    className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Bank Name
-                  </label>
-                  <input
-                    name="bankName"
-                    type="text"
-                    placeholder="e.g. National Bank"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Account Number
-                  </label>
-                  <input
-                    name="bankAccountNumber"
-                    type="text"
-                    placeholder="e.g. 1004829104"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition cursor-pointer"
-              >
-                Save Salary Structure
-              </button>
-            </form>
-          </div>
-
-          {/* Right: Active Staff Compensation Directory */}
-          <div className="lg:col-span-7 bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-teal-600" />
-                Staff Compensation Structures ({structures.length})
-              </h2>
-              <span className="text-xs text-gray-500">
-                Base + Allowances − Deductions
-              </span>
-            </div>
-
-            {structures.length === 0 ? (
-              <div className="p-8 text-center text-xs text-gray-500 border border-dashed border-gray-200 rounded-xl">
-                No staff salary structures configured yet. Use the form on the
-                left to set compensation for your team.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {structures.map((st) => {
-                  const staff = staffMap.get(st.staff_id)
-                  const totalAllowances =
-                    Number(st.housing_allowance || 0) +
-                    Number(st.transport_allowance || 0) +
-                    Number(st.other_allowances || 0)
-                  const grossEst = Number(st.base_salary || 0) + totalAllowances
-
-                  return (
-                    <div
-                      key={st.id}
-                      className="p-4 rounded-xl bg-gray-50 border border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-gray-900">
-                            {staff?.full_name || 'Staff Member'}
-                          </span>
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600 capitalize">
-                            {st.pay_frequency}
-                          </span>
-                        </div>
-                        <p className="text-xs text-gray-600 mt-1">
-                          Base:{' '}
-                          <strong>{formatMoney(st.base_salary)}</strong> ·
-                          Allowances:{' '}
-                          <strong>{formatMoney(totalAllowances)}</strong> · Tax:{' '}
-                          <strong>{st.tax_rate_pct}%</strong> · OT:{' '}
-                          <strong>
-                            {formatMoney(st.overtime_hourly_rate)}/hr
-                          </strong>
-                        </p>
-                        {(st.bank_name || st.bank_account_number) && (
-                          <p className="text-[11px] text-gray-500 mt-0.5 flex items-center gap-1">
-                            <Building2 className="w-3 h-3" />
-                            {st.bank_name || 'Bank'} ·{' '}
-                            {st.bank_account_number || 'No account on file'}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="text-right">
-                        <p className="text-[11px] uppercase font-semibold text-gray-400">
-                          Standard Gross
-                        </p>
-                        <p className="text-base font-bold text-teal-700">
-                          {formatMoney(grossEst)}
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Section 2: Generate Payroll Run (Admin) + Payroll Runs Register */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {isAdmin && (
-          <div className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <BadgeDollarSign className="w-4 h-4 text-teal-600" />
-              Run Monthly Payroll
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5 mb-4">
-              Automatically imports approved unpaid leave days and logged
-              overtime hours for the selected pay period.
-            </p>
-
-            <form action={generatePayrollRun} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                  Pay Period Label *
-                </label>
-                <input
-                  name="payPeriod"
-                  type="text"
-                  required
-                  defaultValue={defaultPeriodLabel}
-                  placeholder="e.g. December 2026"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Period Start *
-                  </label>
-                  <input
-                    name="periodStart"
-                    type="date"
-                    required
-                    defaultValue={defaultStart}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                    Period End *
-                  </label>
-                  <input
-                    name="periodEnd"
-                    type="date"
-                    required
-                    defaultValue={defaultEnd}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-              </div>
-
-              <div className="p-3 rounded-lg bg-teal-50 border border-teal-100 text-[11px] text-teal-800 space-y-1">
-                <p className="font-semibold">Automatic Integrations Active:</p>
-                <p>
-                  • Deducts approved <strong>Unpaid Leave</strong> days within
-                  period dates.
-                </p>
-                <p>
-                  • Adds <strong>Overtime Pay</strong> from logged overtime /
-                  excess hours.
-                </p>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition cursor-pointer"
-              >
-                Generate Payroll &amp; Payslips
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* Right (or Full Width for Staff): Payroll Runs Register */}
-        <div
-          className={`${
-            isAdmin ? 'lg:col-span-7' : 'lg:col-span-12'
-          } bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-4`}
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-teal-600" />
-              Payroll Runs Register ({runs.length})
-            </h2>
-            <span className="text-xs text-gray-500">
-              Click a period to inspect payslips
-            </span>
-          </div>
-
-          {runs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-gray-500 border border-dashed border-gray-200 rounded-xl">
-              No payroll runs generated yet.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {runs.map((run) => {
-                const isSelected = activeRun?.id === run.id
-                return (
-                  <div
-                    key={run.id}
-                    className={`p-4 rounded-xl border transition ${
-                      isSelected
-                        ? 'bg-teal-50/40 border-teal-300'
-                        : 'bg-gray-50 border-gray-200'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/dashboard/payroll?run=${run.id}`}
-                            className="font-bold text-sm text-gray-900 hover:text-teal-700"
-                          >
-                            {run.pay_period}
-                          </Link>
-                          <RunStatusBadge status={run.status} />
-                        </div>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {run.period_start} to {run.period_end}
-                        </p>
-                      </div>
-
-                      <div className="text-right text-xs">
-                        <p className="text-gray-500">
-                          Gross:{' '}
-                          <strong className="text-gray-900">
-                            {formatMoney(run.total_gross)}
-                          </strong>{' '}
-                          · Ded:{' '}
-                          <strong className="text-amber-700">
-                            {formatMoney(run.total_deductions)}
-                          </strong>
-                        </p>
-                        <p className="text-sm font-bold text-teal-700 mt-0.5">
-                          Net: {formatMoney(run.total_net)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {isAdmin && (
-                      <div className="mt-3 pt-3 border-t border-gray-200/70 flex flex-wrap items-center justify-between gap-2">
-                        <Link
-                          href={`/dashboard/payroll?run=${run.id}`}
-                          className="text-xs font-semibold text-teal-700 hover:underline"
-                        >
-                          {isSelected ? 'Viewing Payslips Below' : 'View Payslips'}
-                        </Link>
-
-                        <form
-                          action={updatePayrollRunStatus}
-                          className="flex items-center gap-2"
-                        >
-                          <input type="hidden" name="runId" value={run.id} />
-                          {run.status === 'draft' && (
-                            <button
-                              type="submit"
-                              name="status"
-                              value="finalized"
-                              className="px-3 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition cursor-pointer"
-                            >
-                              Finalize Run
-                            </button>
-                          )}
-                          {run.status !== 'paid' && (
-                            <button
-                              type="submit"
-                              name="status"
-                              value="paid"
-                              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Mark All Paid
-                            </button>
-                          )}
-                        </form>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Section 3: Generated Payslips Table & Printable Statements */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-gray-900">
-              {activeRun
-                ? `Payslips — ${activeRun.pay_period}`
-                : 'Generated Payslips'}
+              Monthly payroll register
             </h2>
-            <p className="text-xs text-gray-500">
-              Open any payslip to view itemized earnings/deductions or print a
-              PDF statement.
+            <p className="mt-1 text-xs text-gray-500">
+              Enter base pay, allowances, and total deductions manually. Deductions
+              cannot exceed gross pay.
             </p>
           </div>
-          <span className="text-xs font-semibold text-gray-600">
-            {displayedPayslips.length} payslip(s)
-          </span>
+          <form method="get" className="flex items-end gap-2">
+            <label className="text-xs font-semibold text-gray-600">
+              Payroll month
+              <input
+                type="month"
+                name="month"
+                defaultValue={selectedMonth}
+                className="mt-1 block rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900"
+              />
+            </label>
+            <button className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              View
+            </button>
+          </form>
         </div>
 
-        {displayedPayslips.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500 border border-dashed border-gray-200 rounded-xl">
-            No payslips available for this selection yet.
+        {staff.length === 0 ? (
+          <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
+            No active staff profiles are available for payroll.
+          </p>
+        ) : selectedRun && selectedRun.status !== 'draft' ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 p-4">
+            <p className="text-sm text-blue-900">
+              This payroll run is {selectedRun.status} and can no longer be edited.
+            </p>
+            <PayrollStatus status={selectedRun.status} />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-gray-200 text-gray-500 uppercase text-[11px]">
-                  <th className="py-2.5 pr-3">Staff Member</th>
-                  <th className="py-2.5 px-3">Base + Allow.</th>
-                  <th className="py-2.5 px-3">Overtime</th>
-                  <th className="py-2.5 px-3">Leave / Tax / Ded.</th>
-                  <th className="py-2.5 px-3">Net Pay</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 pl-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {displayedPayslips.map((slip) => {
-                  const staff = staffMap.get(slip.staff_id)
-                  const totalDed =
-                    Number(slip.unpaid_leave_deduction || 0) +
-                    Number(slip.tax_deduction || 0) +
-                    Number(slip.other_deductions || 0)
-
-                  return (
-                    <tr key={slip.id} className="hover:bg-gray-50/70">
-                      <td className="py-3 pr-3">
-                        <p className="font-bold text-gray-900">
-                          {staff?.full_name || myProfile?.full_name || 'Staff'}
-                        </p>
-                        {slip.notes && (
-                          <p className="text-[11px] text-gray-500">
-                            {slip.notes}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-gray-700">
-                        {formatMoney(
-                          Number(slip.base_salary) +
-                            Number(slip.allowances_total)
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-gray-700">
-                        {slip.overtime_hours > 0
-                          ? `${slip.overtime_hours}h (${formatMoney(
-                              slip.overtime_pay
-                            )})`
-                          : '$0.00'}
-                      </td>
-
-                      <td className="py-3 px-3 text-amber-700 font-medium">
-                        −{formatMoney(totalDed)}
-                      </td>
-
-                      <td className="py-3 px-3 font-bold text-teal-700 text-sm">
-                        {formatMoney(slip.net_pay)}
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border capitalize ${
-                            slip.payment_status === 'paid'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}
-                        >
-                          {slip.payment_status}
-                        </span>
-                      </td>
-
-                      <td className="py-3 pl-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          {isAdmin && (
-                            <form action={togglePayslipPaid}>
-                              <input
-                                type="hidden"
-                                name="payslipId"
-                                value={slip.id}
-                              />
-                              <input
-                                type="hidden"
-                                name="runId"
-                                value={slip.payroll_run_id}
-                              />
-                              <input
-                                type="hidden"
-                                name="nextStatus"
-                                value={
-                                  slip.payment_status === 'paid'
-                                    ? 'pending'
-                                    : 'paid'
-                                }
-                              />
-                              <button
-                                type="submit"
-                                className="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 font-medium transition cursor-pointer"
-                              >
-                                {slip.payment_status === 'paid'
-                                  ? 'Undo Paid'
-                                  : 'Mark Paid'}
-                              </button>
-                            </form>
-                          )}
-
-                          <Link
-                            href={`/dashboard/payroll/${slip.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-teal-600 hover:bg-teal-700 text-white font-semibold transition"
-                          >
-                            <Printer className="w-3 h-3" />
-                            Payslip
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <form action={saveMonthlyPayrollDraft} className="space-y-4">
+            <input type="hidden" name="month" value={selectedMonth} />
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-sm">
+                <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
+                  <tr>
+                    <th className="px-3 py-2">Staff member</th>
+                    <th className="px-3 py-2">Base pay (MWK)</th>
+                    <th className="px-3 py-2">Allowances (MWK)</th>
+                    <th className="px-3 py-2">Deductions (MWK)</th>
+                    <th className="px-3 py-2">Net pay (MWK)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {staff.map((member) => {
+                    const entry = selectedEntriesByStaff.get(member.id)
+                    return (
+                      <tr key={member.id}>
+                        <td className="px-3 py-3 font-semibold text-gray-900">
+                          {member.full_name}
+                          <input type="hidden" name="staffId" value={member.id} />
+                        </td>
+                        <td className="px-3 py-3">
+                          <input
+                            name="basePay"
+                            type="number"
+                            min="0"
+                            max="9999999999.99"
+                            step="0.01"
+                            required
+                            defaultValue={entry?.base_pay ?? ''}
+                            aria-label={`${member.full_name} base pay`}
+                            className="w-36 rounded-lg border border-gray-300 px-2.5 py-2 text-sm text-gray-900"
+                          />
+                        </td>
+                        <td className="px-3 py-3">
+                          <input
+                            name="allowances"
+                            type="number"
+                            min="0"
+                            max="9999999999.99"
+                            step="0.01"
+                            required
+                            defaultValue={entry?.allowances ?? '0'}
+                            aria-label={`${member.full_name} allowances`}
+                            className="w-36 rounded-lg border border-gray-300 px-2.5 py-2 text-sm text-gray-900"
+                          />
+                        </td>
+                        <td className="px-3 py-3">
+                          <input
+                            name="deductions"
+                            type="number"
+                            min="0"
+                            max="9999999999.99"
+                            step="0.01"
+                            required
+                            defaultValue={entry?.deductions ?? '0'}
+                            aria-label={`${member.full_name} deductions`}
+                            className="w-36 rounded-lg border border-gray-300 px-2.5 py-2 text-sm text-gray-900"
+                          />
+                        </td>
+                        <td className="px-3 py-3 text-xs text-gray-500">
+                          Calculated when saved
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-gray-500">
+                Saving creates or updates a draft. It does not pay staff.
+              </p>
+              <button className="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800">
+                Save draft payroll
+              </button>
+            </div>
+          </form>
         )}
-      </div>
+
+        {selectedRun?.status === 'draft' && selectedEntries.length > 0 && (
+          <form action={transitionMonthlyPayroll} className="flex justify-end">
+            <input type="hidden" name="payrollRunId" value={selectedRun.id} />
+            <input type="hidden" name="targetStatus" value="approved" />
+            <input type="hidden" name="month" value={selectedMonth} />
+            <button className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100">
+              Approve payroll
+            </button>
+          </form>
+        )}
+        {selectedRun?.status === 'approved' && (
+          <form action={transitionMonthlyPayroll} className="flex justify-end">
+            <input type="hidden" name="payrollRunId" value={selectedRun.id} />
+            <input type="hidden" name="targetStatus" value="paid" />
+            <input type="hidden" name="month" value={selectedMonth} />
+            <button className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
+              Mark payroll as paid
+            </button>
+          </form>
+        )}
+      </section>
+
+      {selectedRun && selectedEntries.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-gray-900">
+              {displayMonth(selectedRun.period_start)} payslips
+            </h2>
+            <PayrollStatus status={selectedRun.status} />
+          </div>
+          {selectedEntries.map((entry) => (
+            <Payslip
+              key={entry.id}
+              entry={entry}
+              periodStart={selectedRun.period_start}
+              status={selectedRun.status}
+              staffName={staffNameById.get(entry.staff_id) || 'Staff member'}
+            />
+          ))}
+        </section>
+      )}
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold text-gray-900">Payroll history</h2>
+        {runs.length === 0 ? (
+          <div className="rounded-xl border border-gray-200 bg-white p-8 text-sm text-gray-500">
+            No payroll runs have been created yet.
+          </div>
+        ) : (
+          runs.map((run) => {
+            const runEntries = entries.filter(
+              (entry) => entry.payroll_run_id === run.id
+            )
+            const totalNet = runEntries.reduce(
+              (sum, entry) => sum + Number(entry.net_pay),
+              0
+            )
+            return (
+              <article
+                key={run.id}
+                className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <CalendarDays className="h-5 w-5 text-teal-700" />
+                    <div>
+                      <h3 className="font-bold text-gray-900">
+                        {displayMonth(run.period_start)}
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        {entryCountByRun.get(run.id) || 0} staff payslips · Total
+                        net pay {money(totalNet)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <PayrollStatus status={run.status} />
+                    {run.period_start !== selectedStart && (
+                      <a
+                        href={`/dashboard/payroll?month=${run.period_start.slice(0, 7)}`}
+                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                      >
+                        Open
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            )
+          })
+        )}
+      </section>
+      <p className="text-xs text-gray-500">
+        This MVP records manually entered payroll in MWK. It does not calculate
+        statutory taxes, pension, attendance-based adjustments, or transfer funds.
+      </p>
     </div>
   )
 }
@@ -892,17 +531,13 @@ async function PayrollContent({
 export default function PayrollPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    run?: string
-    error?: string
-    success?: string
-  }>
+  searchParams: Promise<{ month?: string; error?: string; success?: string }>
 }) {
   return (
     <Suspense
       fallback={
-        <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
-          Loading payroll register &amp; salary structures...
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+          Loading payroll records...
         </div>
       }
     >
