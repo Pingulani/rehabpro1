@@ -1292,103 +1292,103 @@ body {
   width: 100%;
   max-width: 490px;
   justify-self: end;
-  border: 1px solid rgb(255 255 255 / 24%);
+  border: 1px solid #e3ebe8;
   border-radius: 1.35rem;
-  background: rgb(12 30 28 / 72%);
+  background: rgb(255 255 255 / 96%);
   padding: clamp(1.6rem, 3vw, 2.5rem);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 28%);
-  backdrop-filter: blur(20px);
+  box-shadow: 0 24px 80px rgb(14 39 34 / 22%);
+  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(20px);
 }
 
 .auth-mobile-brand {
-  color: white;
+  color: #14302f;
 }
 
 .auth-mobile-brand .auth-brand-mark {
-  border-color: rgb(255 255 255 / 30%);
-  background: rgb(255 255 255 / 14%);
-  color: white;
+  border-color: #d7e8e1;
+  background: #eaf5f0;
+  color: #087f75;
 }
 
 .auth-back {
-  color: rgb(255 255 255 / 72%);
+  color: #657570;
 }
 
 .auth-back:hover {
-  color: #b7eed5;
+  color: #075e57;
 }
 
 .auth-heading h1 {
-  color: white;
+  color: #14302f;
 }
 
 .auth-heading p {
-  color: rgb(255 255 255 / 72%);
+  color: #5b6b68;
 }
 
 .auth-switch {
-  border-color: rgb(255 255 255 / 16%);
-  background: rgb(255 255 255 / 8%);
+  border-color: #e3ebe8;
+  background: #f3f6f4;
 }
 
 .auth-switch-indicator {
-  border-color: rgb(255 255 255 / 18%);
-  background: rgb(255 255 255 / 19%);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
+  border-color: #e5eeea;
+  background: white;
+  box-shadow: 0 2px 6px rgb(25 53 47 / 8%);
 }
 
 .auth-switch-option {
-  color: rgb(255 255 255 / 66%);
+  color: #72817d;
 }
 
 .auth-switch-selected {
-  color: white;
+  color: #1b3834;
 }
 
 .auth-field label {
-  color: rgb(255 255 255 / 88%);
+  color: #334844;
 }
 
 .auth-input-icon {
-  color: rgb(255 255 255 / 58%);
+  color: #8a9a95;
 }
 
 .auth-input {
-  border-color: rgb(255 255 255 / 22%);
-  background: rgb(255 255 255 / 9%);
-  color: white;
+  border-color: #dfe7e3;
+  background: #fbfcfb;
+  color: #1c3733;
 }
 
 .auth-input::placeholder {
-  color: rgb(255 255 255 / 50%);
+  color: #a0aca8;
 }
 
 .auth-input:focus {
-  border-color: #9cddc4;
-  background: rgb(255 255 255 / 13%);
-  box-shadow: 0 0 0 3px rgb(156 221 196 / 15%);
+  border-color: #72bbaa;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(8 127 117 / 11%);
 }
 
 .auth-input option {
-  background: #173330;
-  color: white;
+  background: white;
+  color: #1c3733;
 }
 
 .auth-field-hint,
 .auth-privacy-note {
-  color: rgb(255 255 255 / 62%);
+  color: #7a8984;
 }
 
 .auth-privacy-note svg {
-  color: #a5e1c8;
+  color: #168d76;
 }
 
 .auth-loading {
-  border-color: rgb(255 255 255 / 24%);
-  background: rgb(12 30 28 / 78%);
-  color: white;
-  backdrop-filter: blur(18px);
+  border-color: #e3ebe8;
+  background: rgb(255 255 255 / 96%);
+  color: #51635e;
+  backdrop-filter: blur(16px);
 }
 
 @media (max-width: 760px) {
