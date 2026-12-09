@@ -39,8 +39,8 @@ h6 {
   overflow: hidden;
   padding: 1.25rem;
   background:
-    radial-gradient(ellipse at 85% 12%, rgb(116 98 255 / 90%), transparent 34%),
-    linear-gradient(140deg, #4233ce 0%, #5847e8 55%, #4030c3 100%);
+    radial-gradient(ellipse at 85% 12%, rgb(29 170 142 / 88%), transparent 34%),
+    linear-gradient(140deg, #075e57 0%, #087f75 55%, #064d49 100%);
 }
 
 .dashboard-shell {
