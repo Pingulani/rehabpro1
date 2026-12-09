@@ -1324,11 +1324,6 @@ body {
 }
 
 .auth-heading p {
-  color: #354c46;
-  font-weight: 520;
-}
-
-.auth-heading-register p {
   color: #203a34;
   font-weight: 700;
 }
