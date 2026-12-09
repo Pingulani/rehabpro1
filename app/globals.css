@@ -1294,11 +1294,11 @@ body {
   justify-self: end;
   border: 1px solid rgb(255 255 255 / 58%);
   border-radius: 1.35rem;
-  background: rgb(242 248 245 / 84%);
+  background: rgb(242 248 245 / 52%);
   padding: clamp(1.6rem, 3vw, 2.5rem);
   box-shadow: 0 24px 80px rgb(14 39 34 / 24%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }
 
 .auth-mobile-brand {
