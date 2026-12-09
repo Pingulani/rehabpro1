@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import { Users, FileText, ArrowRight } from 'lucide-react'
+import { Users, FileText, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { createClient } from '../../utils/supabase/server'
 
 export const instant = false
@@ -40,100 +40,113 @@ async function DashboardOverviewContent() {
 
   return (
     <div className="space-y-6">
-      {/* Welcome & Tenant Summary */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+      <section className="dashboard-overview-hero">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
+          <div className="dashboard-overview-greeting">
+            <p className="dashboard-eyebrow">Your care workspace</p>
             <h1 className="text-2xl font-bold text-gray-900">
-              Welcome, {profile?.full_name || user.email}
+              Welcome back, {profile?.full_name || user.email}
             </h1>
             <p className="text-sm text-gray-600 mt-1">
-              Your multi-tenant workspace and role permissions are active.
+              A clear view of your team, clients, and clinical work.
             </p>
           </div>
 
           <Link
             href="/dashboard/clients"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition"
+            className="dashboard-primary-action"
           >
             Open Client Records
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-          <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-            <p className="text-xs font-medium text-gray-500 uppercase">
+        <div className="dashboard-workspace-facts">
+          <div className="dashboard-fact-card">
+            <p className="dashboard-fact-label">
               Rehabilitation Centre
             </p>
-            <p className="text-lg font-semibold text-gray-900 mt-1">
+            <p className="dashboard-fact-value">
               {org?.name || 'No Centre Linked'}
             </p>
           </div>
 
-          <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-            <p className="text-xs font-medium text-gray-500 uppercase">
+          <div className="dashboard-fact-card">
+            <p className="dashboard-fact-label">
               Your Access Role
             </p>
-            <p className="text-lg font-semibold text-teal-700 mt-1 capitalize">
+            <p className="dashboard-fact-value dashboard-fact-value-accent capitalize">
               {profile?.role?.replace('_', ' ') || 'Staff'}
             </p>
           </div>
 
-          <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-            <p className="text-xs font-medium text-gray-500 uppercase">
+          <div className="dashboard-fact-card">
+            <p className="dashboard-fact-label">
               Subscription Plan
             </p>
-            <p className="text-lg font-semibold text-gray-900 mt-1 capitalize">
+            <p className="dashboard-fact-value capitalize">
               {org?.subscription_plan || 'Basic'} ({org?.max_users || 5} users
               max)
             </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Clinical Module Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <section className="dashboard-stat-grid" aria-label="Clinical overview">
         <Link
           href="/dashboard/clients"
-          className="bg-white border border-gray-200 hover:border-teal-300 rounded-xl p-5 shadow-sm transition flex items-center justify-between"
+          className="dashboard-stat-card"
         >
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Registered Clients
-            </p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
-              {clientCount ?? 0}
-            </p>
-            <p className="text-xs text-teal-700 mt-1">
-              Manage profiles &amp; intake records →
-            </p>
+          <div className="dashboard-stat-heading">
+            <span className="dashboard-stat-icon" aria-hidden="true">
+              <Users className="h-4 w-4" />
+            </span>
+            <span className="dashboard-stat-category">Client care</span>
+            <ArrowUpRight className="dashboard-stat-open" aria-hidden="true" />
           </div>
-          <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
-            <Users className="w-5 h-5" />
+          <div className="dashboard-stat-value-row">
+            <div>
+              <p className="dashboard-stat-label">Registered clients</p>
+              <p className="dashboard-stat-value">{clientCount ?? 0}</p>
+            </div>
+            <div className="dashboard-stat-orbit" aria-hidden="true">
+              <Users className="h-7 w-7" />
+            </div>
+          </div>
+          <div className="dashboard-stat-divider" />
+          <div className="dashboard-stat-footer">
+            <span>Manage client records</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </div>
         </Link>
 
         <Link
           href="/dashboard/clients"
-          className="bg-white border border-gray-200 hover:border-teal-300 rounded-xl p-5 shadow-sm transition flex items-center justify-between"
+          className="dashboard-stat-card dashboard-stat-card-secondary"
         >
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Clinical Assessments
-            </p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
-              {assessmentCount ?? 0}
-            </p>
-            <p className="text-xs text-teal-700 mt-1">
-              Uploaded evaluations &amp; shared reports →
-            </p>
+          <div className="dashboard-stat-heading">
+            <span className="dashboard-stat-icon" aria-hidden="true">
+              <FileText className="h-4 w-4" />
+            </span>
+            <span className="dashboard-stat-category">Clinical quality</span>
+            <ArrowUpRight className="dashboard-stat-open" aria-hidden="true" />
           </div>
-          <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
-            <FileText className="w-5 h-5" />
+          <div className="dashboard-stat-value-row">
+            <div>
+              <p className="dashboard-stat-label">Clinical assessments</p>
+              <p className="dashboard-stat-value">{assessmentCount ?? 0}</p>
+            </div>
+            <div className="dashboard-stat-orbit" aria-hidden="true">
+              <FileText className="h-7 w-7" />
+            </div>
+          </div>
+          <div className="dashboard-stat-divider" />
+          <div className="dashboard-stat-footer">
+            <span>Explore client assessments</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </div>
         </Link>
-      </div>
+      </section>
     </div>
   )
 }

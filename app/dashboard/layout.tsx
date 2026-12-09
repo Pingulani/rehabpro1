@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { createClient } from '../../utils/supabase/server'
 import { DashboardNav } from '../../components/DashboardNav'
+import { DashboardHeader } from '../../components/DashboardHeader'
 
 export const instant = false
 
@@ -100,11 +101,7 @@ export default function DashboardLayout({
         </aside>
 
         <div className="dashboard-content">
-          <header className="dashboard-toolbar">
-            <p className="text-xs font-medium text-gray-500">
-              Multi-Tenant Clinical &amp; Operations Portal
-            </p>
-          </header>
+          <DashboardHeader />
 
           <main className="dashboard-page max-w-6xl w-full mx-auto p-6">
             {children}
