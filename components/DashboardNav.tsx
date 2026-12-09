@@ -55,7 +55,7 @@ export function DashboardNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="flex-1 px-3 py-4 space-y-1">
+    <nav className="dashboard-sidebar-nav flex-1 px-3 py-4 space-y-1">
       <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
         Clinical Workspace
       </p>

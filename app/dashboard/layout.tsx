@@ -7,7 +7,7 @@ import { DashboardNav } from '../../components/DashboardNav'
 
 export const instant = false
 
-async function HeaderSessionInfo() {
+async function SidebarSessionInfo() {
   await connection()
   const supabase = await createClient()
 
@@ -37,22 +37,26 @@ async function HeaderSessionInfo() {
   }
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="hidden sm:block text-right">
-        <p className="text-sm font-semibold text-gray-900">
+    <div className="dashboard-sidebar-account">
+      <div className="dashboard-account-avatar" aria-hidden="true">
+        {(profile?.full_name || user.email || 'S')
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((part: string) => part[0])
+          .join('')
+          .toUpperCase()}
+      </div>
+      <div className="dashboard-account-details">
+        <p className="text-sm font-semibold text-gray-900 truncate">
+          {profile?.full_name || user.email}
+        </p>
+        <p className="text-xs text-gray-500 capitalize truncate">
+          {profile?.role?.replace('_', ' ') || 'Staff'} ·{' '}
           {org?.name || 'RehabPro Centre'}
         </p>
-        <p className="text-xs text-gray-500 capitalize">
-          {profile?.full_name || user.email} ·{' '}
-          {profile?.role?.replace('_', ' ') || 'Staff'}
-        </p>
       </div>
-
       <form action={handleSignOut}>
-        <button
-          type="submit"
-          className="text-sm font-medium text-gray-600 hover:text-red-600 border border-gray-300 px-3 py-1.5 rounded-lg transition cursor-pointer"
-        >
+        <button type="submit" className="dashboard-sign-out">
           Sign Out
         </button>
       </form>
@@ -66,43 +70,46 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
-      {/* Left Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex flex-col shrink-0">
-        <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-600 text-white text-sm font-bold">
-              R
+    <div className="dashboard-workspace">
+      <div className="dashboard-shell">
+        <aside className="dashboard-sidebar">
+          <div className="dashboard-sidebar-header">
+            <Link href="/dashboard" className="flex items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-600 text-white text-sm font-bold">
+                R
+              </span>
+              <span className="text-lg font-bold text-gray-900">
+                Rehab<span className="text-teal-600">Pro</span>
+              </span>
+            </Link>
+            <span className="text-[11px] font-medium bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full border border-teal-200">
+              v0.3.0
             </span>
-            <span className="text-lg font-bold text-gray-900">
-              Rehab<span className="text-teal-600">Pro</span>
-            </span>
-          </Link>
-          <span className="text-[11px] font-medium bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full border border-teal-200">
-            v0.3.0
-          </span>
-        </div>
+          </div>
 
-        <DashboardNav />
-      </aside>
-
-      {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-gray-200 px-6 py-3.5 flex items-center justify-between">
-          <p className="text-xs font-medium text-gray-500">
-            Multi-Tenant Clinical &amp; Operations Portal
-          </p>
-
+          <DashboardNav />
           <Suspense
             fallback={
-              <div className="text-xs text-gray-400">Loading profile...</div>
+              <div className="dashboard-sidebar-account text-xs text-gray-400">
+                Loading profile...
+              </div>
             }
           >
-            <HeaderSessionInfo />
+            <SidebarSessionInfo />
           </Suspense>
-        </header>
+        </aside>
 
-        <main className="flex-1 max-w-6xl w-full mx-auto p-6">{children}</main>
+        <div className="dashboard-content">
+          <header className="dashboard-toolbar">
+            <p className="text-xs font-medium text-gray-500">
+              Multi-Tenant Clinical &amp; Operations Portal
+            </p>
+          </header>
+
+          <main className="dashboard-page max-w-6xl w-full mx-auto p-6">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   )
