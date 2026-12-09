@@ -1328,6 +1328,11 @@ body {
   font-weight: 520;
 }
 
+.auth-heading-register p {
+  color: #203a34;
+  font-weight: 700;
+}
+
 .auth-switch {
   border-color: #e3ebe8;
   background: #f3f6f4;

@@ -120,7 +120,10 @@ function LoginFormInner({
             </Link>
           </div>
 
-          <div key={isRegistering ? 'register-heading' : 'signin-heading'} className="auth-heading">
+          <div
+            key={isRegistering ? 'register-heading' : 'signin-heading'}
+            className={`auth-heading${isRegistering ? ' auth-heading-register' : ''}`}
+          >
             <span className="auth-heading-kicker">
               {isRegistering ? 'Start with RehabPro' : 'Your care workspace'}
             </span>
