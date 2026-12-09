@@ -677,7 +677,7 @@ body {
   align-items: center;
   gap: 0.65rem;
   color: inherit;
-  font-size: 1.12rem;
+  font-size: 1.22rem;
   font-weight: 720;
   letter-spacing: -0.035em;
   text-decoration: none;
@@ -690,8 +690,8 @@ body {
 
 .auth-brand-mark {
   display: grid;
-  width: 2.35rem;
-  height: 2.35rem;
+  width: 2.5rem;
+  height: 2.5rem;
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid rgb(255 255 255 / 30%);
@@ -723,7 +723,7 @@ body {
   background: rgb(255 255 255 / 12%);
   padding: 0.55rem 0.75rem;
   color: #f0fff8;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 620;
   backdrop-filter: blur(8px);
 }
@@ -735,7 +735,7 @@ body {
 .auth-visual-content h2 {
   margin: 1.4rem 0 0;
   color: white;
-  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  font-size: clamp(2.15rem, 3.9vw, 3.3rem);
   font-weight: 720;
   letter-spacing: -0.055em;
   line-height: 1.08;
@@ -745,7 +745,7 @@ body {
   max-width: 390px;
   margin: 0.9rem 0 0;
   color: rgb(255 255 255 / 82%);
-  font-size: 0.96rem;
+  font-size: 1.03rem;
   line-height: 1.75;
 }
 
@@ -775,19 +775,19 @@ body {
 
 .auth-visual-proof strong {
   color: white;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 .auth-visual-proof small {
   margin-top: 0.2rem;
   color: rgb(255 255 255 / 72%);
-  font-size: 0.72rem;
+  font-size: 0.79rem;
 }
 
 .auth-visual-caption {
   padding: 0 2rem 1.6rem;
   color: rgb(255 255 255 / 67%);
-  font-size: 0.7rem;
+  font-size: 0.77rem;
   letter-spacing: 0.015em;
 }
 
@@ -1153,13 +1153,13 @@ body {
   .auth-visual-content h2 {
     max-width: 400px;
     margin-top: 0.7rem;
-    font-size: clamp(1.65rem, 7vw, 2.25rem);
+    font-size: clamp(1.8rem, 7.3vw, 2.4rem);
   }
 
   .auth-visual-content > p {
     max-width: 440px;
     margin-top: 0.45rem;
-    font-size: 0.82rem;
+    font-size: 0.9rem;
     line-height: 1.5;
   }
 
