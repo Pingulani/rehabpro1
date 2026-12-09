@@ -1,3 +1,9 @@
+alter table public.profiles
+  add column if not exists annual_leave_allowance numeric(5, 2) not null default 21
+    check (annual_leave_allowance >= 0),
+  add column if not exists sick_leave_allowance numeric(5, 2) not null default 14
+    check (sick_leave_allowance >= 0);
+
 create unique index profiles_id_organization_idx
   on public.profiles (id, organization_id);
 
