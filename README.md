@@ -19,16 +19,19 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Database setup
 
 The app expects the existing core tables and authentication profile setup in
-Supabase. Before deploying this version, apply
-[`supabase/migrations/20261209080000_clinical_hr_operations.sql`](./supabase/migrations/20261209080000_clinical_hr_operations.sql)
-to the same Supabase project. It creates the progress-history, employee-record,
-requisition, and event tables, their access policies, and the transactional
-functions used for progress recording and leave approvals.
+Supabase. Apply the migrations in `supabase/migrations/` to the same Supabase
+project in timestamp order. The clinical operations migration creates the
+progress-history, employee-record, requisition, and event tables, their access
+policies, and the transactional functions used for progress recording and leave
+approvals. The
+[`20261209150000_profile_settings.sql`](./supabase/migrations/20261209150000_profile_settings.sql)
+migration adds private per-user photo storage and narrowly scoped functions
+for updating personal profile fields.
 
-The migration assumes the existing `organizations`, `profiles`, `iep_goals`,
+The migrations assume the existing `organizations`, `profiles`, `iep_goals`,
 and `leave_requests` tables and their referenced columns are already present.
 Back up the database and verify the policies against your deployed Supabase
-schema before applying it.
+schema before applying them.
 
 ## Current workflow boundaries
 

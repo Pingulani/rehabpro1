@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  Eye,
+  EyeOff,
   HeartHandshake,
   LockKeyhole,
   Mail,
@@ -58,6 +60,7 @@ function LoginFormInner({
 }) {
   const [isRegistering, setIsRegistering] = useState(initialRegister)
   const [selectedPlan, setSelectedPlan] = useState<PlanTier>(initialPlan)
+  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <main className="auth-page">
@@ -248,13 +251,26 @@ function LoginFormInner({
                 <input
                   id="password"
                   name="password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   minLength={6}
                   required
                   autoComplete={isRegistering ? 'new-password' : 'current-password'}
                   placeholder="At least 6 characters"
-                  className="auth-input"
+                  className="auth-input auth-password-input"
                 />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? (
+                    <EyeOff aria-hidden="true" className="h-4 w-4" />
+                  ) : (
+                    <Eye aria-hidden="true" className="h-4 w-4" />
+                  )}
+                </button>
               </div>
               <span className="auth-field-hint">
                 {isRegistering

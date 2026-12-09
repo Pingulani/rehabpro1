@@ -22,13 +22,33 @@ async function SidebarSessionInfo() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('full_name, role, organizations(name)')
+    .select('full_name, role, avatar_path, organizations(name)')
     .eq('id', user.id)
     .single()
 
   const org = Array.isArray(profile?.organizations)
     ? profile?.organizations[0]
     : profile?.organizations
+  const accountName = profile?.full_name || user.email || 'Staff member'
+  const initials = accountName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part: string) => part[0])
+    .join('')
+    .toUpperCase()
+  let avatarUrl: string | null = null
+
+  if (profile?.avatar_path) {
+    const { data, error } = await supabase.storage
+      .from('rehabpro-profile-photos')
+      .createSignedUrl(profile.avatar_path, 60 * 60 * 24)
+
+    if (error) {
+      console.error('Unable to create the account profile photo URL:', error)
+    } else {
+      avatarUrl = data.signedUrl
+    }
+  }
 
   async function handleSignOut() {
     'use server'
@@ -39,22 +59,27 @@ async function SidebarSessionInfo() {
 
   return (
     <div className="dashboard-sidebar-account">
-      <div className="dashboard-account-avatar" aria-hidden="true">
-        {(profile?.full_name || user.email || 'S')
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((part: string) => part[0])
-          .join('')
-          .toUpperCase()}
+      <div
+        className="dashboard-account-avatar"
+        aria-hidden="true"
+        style={avatarUrl ? { backgroundImage: `url("${avatarUrl}")` } : undefined}
+      >
+        {!avatarUrl && initials}
       </div>
       <div className="dashboard-account-details">
-        <p className="text-sm font-semibold text-gray-900 truncate">
-          {profile?.full_name || user.email}
-        </p>
-        <p className="text-xs text-gray-500 capitalize truncate">
-          {profile?.role?.replace('_', ' ') || 'Staff'} ·{' '}
-          {org?.name || 'RehabPro Centre'}
-        </p>
+        <Link
+          href="/dashboard/profile"
+          className="dashboard-account-link"
+          aria-label={`Open profile settings for ${accountName}`}
+        >
+          <p className="text-sm font-semibold text-gray-900 truncate">
+            {accountName}
+          </p>
+          <p className="text-xs text-gray-500 capitalize truncate">
+            {profile?.role?.replace('_', ' ') || 'Staff'} ·{' '}
+            {org?.name || 'RehabPro Centre'}
+          </p>
+        </Link>
       </div>
       <form action={handleSignOut}>
         <button type="submit" className="dashboard-sign-out">
