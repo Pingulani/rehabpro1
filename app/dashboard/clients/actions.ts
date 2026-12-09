@@ -17,12 +17,16 @@ export async function createClientRecord(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('organization_id')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  if (!profile?.organization_id) {
-    redirect('/dashboard/clients?error=No+organization+linked+to+your+account')
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role)
+  ) {
+    redirect('/dashboard/clients?error=An+active+clinical+profile+is+required')
   }
 
   const fullName = (formData.get('fullName') as string)?.trim()
@@ -78,13 +82,44 @@ export async function createClientRecord(formData: FormData) {
 
 export async function updateClientStatus(formData: FormData) {
   const supabase = await createClient()
-  const clientId = formData.get('clientId') as string
-  const status = formData.get('status') as string
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
 
-  await supabase
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+  const clientId = (formData.get('clientId') as string)?.trim()
+  const status = (formData.get('status') as string)?.trim()
+
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role) ||
+    !clientId ||
+    !['active', 'on_hold', 'discharged'].includes(status)
+  ) {
+    redirect('/dashboard/clients?error=You+are+not+authorized+to+update+this+client')
+  }
+
+  const { data, error } = await supabase
     .from('clients')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', clientId)
+    .eq('organization_id', profile.organization_id)
+    .select('id')
+    .maybeSingle()
+
+  if (error || !data) {
+    redirect(
+      `/dashboard/clients/${clientId}?error=${encodeURIComponent(
+        error?.message || 'Client was not found in your centre'
+      )}`
+    )
+  }
 
   revalidatePath('/dashboard/clients')
   revalidatePath(`/dashboard/clients/${clientId}`)
@@ -103,11 +138,11 @@ export async function addClientAssessment(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('organization_id')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  const clientId = formData.get('clientId') as string
+  const clientId = (formData.get('clientId') as string)?.trim()
   const category = (formData.get('category') as string) || 'Initial Intake'
   const title = (formData.get('title') as string)?.trim()
   const assessmentDate =
@@ -121,8 +156,39 @@ export async function addClientAssessment(formData: FormData) {
     (formData.get('attachmentPath') as string)?.trim() || null
   const sharedWithGuardian = formData.get('sharedWithGuardian') === 'on'
 
-  if (!profile?.organization_id || !clientId || !title) {
+  const categories = [
+    'Initial Intake',
+    'Functional Evaluation',
+    'Speech & Communication',
+    'Occupational Assessment',
+    'Progress Review',
+    'Discharge Summary',
+  ]
+
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role) ||
+    !clientId ||
+    !title ||
+    title.length > 160 ||
+    !categories.includes(category) ||
+    (clinicalNotes && clinicalNotes.length > 5000) ||
+    (attachmentPath &&
+      !attachmentPath.startsWith(`${profile.organization_id}/${clientId}/`))
+  ) {
     redirect(`/dashboard/clients/${clientId}?error=Missing+required+fields`)
+  }
+
+  const { data: client, error: clientError } = await supabase
+    .from('clients')
+    .select('id')
+    .eq('id', clientId)
+    .eq('organization_id', profile.organization_id)
+    .maybeSingle()
+
+  if (clientError || !client) {
+    redirect(`/dashboard/clients?error=Client+was+not+found+in+your+centre`)
   }
 
   const { error } = await supabase.from('client_assessments').insert({
@@ -151,14 +217,46 @@ export async function addClientAssessment(formData: FormData) {
 
 export async function toggleAssessmentSharing(formData: FormData) {
   const supabase = await createClient()
-  const assessmentId = formData.get('assessmentId') as string
-  const clientId = formData.get('clientId') as string
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+  const assessmentId = (formData.get('assessmentId') as string)?.trim()
+  const clientId = (formData.get('clientId') as string)?.trim()
   const nextShared = formData.get('nextShared') === 'true'
 
-  await supabase
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role) ||
+    !assessmentId ||
+    !clientId
+  ) {
+    redirect('/dashboard/clients?error=You+are+not+authorized+to+change+sharing+approval')
+  }
+
+  const { data, error } = await supabase
     .from('client_assessments')
     .update({ shared_with_guardian: nextShared })
     .eq('id', assessmentId)
+    .eq('client_id', clientId)
+    .eq('organization_id', profile.organization_id)
+    .select('id')
+    .maybeSingle()
+
+  if (error || !data) {
+    redirect(
+      `/dashboard/clients/${clientId}?error=${encodeURIComponent(
+        error?.message || 'Assessment was not found in your centre'
+      )}`
+    )
+  }
 
   revalidatePath(`/dashboard/clients/${clientId}`)
 }

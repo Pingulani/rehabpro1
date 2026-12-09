@@ -51,10 +51,6 @@ const NAV_ITEMS = [
   },
 ]
 
-const UPCOMING_ITEMS = [
-  { label: 'Requisitions & Events', version: 'v0.8', icon: ClipboardCheck },
-]
-
 export function DashboardNav() {
   const pathname = usePathname()
 
@@ -88,25 +84,30 @@ export function DashboardNav() {
 
       <div className="pt-5">
         <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
-          Upcoming Modules
+          Centre Operations
         </p>
-        {UPCOMING_ITEMS.map((item) => {
-          const Icon = item.icon
-          return (
-            <div
-              key={item.label}
-              className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-gray-400 select-none"
-            >
-              <span className="flex items-center gap-3">
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
-              </span>
-              <span className="text-[10px] font-medium bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
-                {item.version}
-              </span>
-            </div>
-          )
-        })}
+        <Link
+          href="/dashboard/requisitions"
+          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+            pathname.startsWith('/dashboard/requisitions')
+              ? 'border border-teal-200 bg-teal-50 text-teal-700'
+              : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+          }`}
+        >
+          <ClipboardCheck className="h-4 w-4 shrink-0" />
+          <span>Requisitions</span>
+        </Link>
+        <Link
+          href="/dashboard/events"
+          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+            pathname.startsWith('/dashboard/events')
+              ? 'border border-teal-200 bg-teal-50 text-teal-700'
+              : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+          }`}
+        >
+          <Calendar className="h-4 w-4 shrink-0" />
+          <span>Events &amp; Meetings</span>
+        </Link>
       </div>
     </nav>
   )

@@ -4,54 +4,81 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../../utils/supabase/server'
 
-export async function inviteStaffMember(formData: FormData) {
+async function getActiveStaffContext() {
   const supabase = await createClient()
-
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
 
-  if (!user) {
-    redirect('/login')
-  }
-
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles')
-    .select('organization_id, role, organizations(max_users, subscription_plan)')
+    .select('id, organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  if (!profile?.organization_id) {
-    redirect('/dashboard/staff?error=No+organization+linked+to+your+account')
+  if (error || !profile?.organization_id || profile.status !== 'active') {
+    redirect('/login?error=Your+active+staff+profile+could+not+be+verified')
   }
 
-  if (profile.role !== 'centre_admin') {
-    redirect('/dashboard/staff?error=Only+Centre+Admins+can+onboard+new+staff')
+  return { supabase, user, profile }
+}
+
+async function getCentreAdminContext() {
+  const context = await getActiveStaffContext()
+  if (context.profile.role !== 'centre_admin') {
+    redirect('/dashboard/staff?error=Only+Centre+Admins+can+perform+this+action')
+  }
+  return context
+}
+
+export async function inviteStaffMember(formData: FormData) {
+  const { supabase, user, profile } = await getCentreAdminContext()
+  const { data: organization, error: organizationError } = await supabase
+    .from('organizations')
+    .select('max_users, subscription_plan')
+    .eq('id', profile.organization_id)
+    .single()
+  if (organizationError) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(organizationError.message)}`
+    )
   }
 
-  const org = Array.isArray(profile.organizations)
-    ? profile.organizations[0]
-    : profile.organizations
-  const maxUsers = org?.max_users ?? 5
+  const maxUsers = organization?.max_users ?? 5
 
   // Enforce subscription plan seat limit across active staff + pending invites
-  const [{ count: activeStaffCount }, { count: pendingInviteCount }] =
-    await Promise.all([
+  const [
+    { count: activeStaffCount, error: activeStaffError },
+    { count: pendingInviteCount, error: pendingInviteError },
+  ] = await Promise.all([
       supabase
         .from('profiles')
         .select('*', { count: 'exact', head: true })
+        .eq('organization_id', profile.organization_id)
         .eq('status', 'active'),
       supabase
         .from('staff_invitations')
         .select('*', { count: 'exact', head: true })
+        .eq('organization_id', profile.organization_id)
         .eq('status', 'pending'),
     ])
+
+  if (activeStaffError || pendingInviteError) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(
+        activeStaffError?.message ||
+          pendingInviteError?.message ||
+          'Unable to verify staff seat usage'
+      )}`
+    )
+  }
 
   const totalSeatsUsed = (activeStaffCount ?? 0) + (pendingInviteCount ?? 0)
   if (totalSeatsUsed >= maxUsers) {
     redirect(
       `/dashboard/staff?error=${encodeURIComponent(
-        `Your ${org?.subscription_plan || 'Basic'} plan supports up to ${maxUsers} staff accounts. Upgrade your plan to onboard more staff.`
+        `Your ${organization?.subscription_plan || 'Basic'} plan supports up to ${maxUsers} staff accounts. Upgrade your plan to onboard more staff.`
       )}`
     )
   }
@@ -70,7 +97,13 @@ export async function inviteStaffMember(formData: FormData) {
     (formData.get('hireDate') as string)?.trim() ||
     new Date().toISOString().split('T')[0]
 
-  if (!fullName || !email) {
+  if (
+    !fullName ||
+    fullName.length > 120 ||
+    !email ||
+    email.length > 254 ||
+    !['therapist', 'staff', 'centre_admin'].includes(role)
+  ) {
     redirect('/dashboard/staff?error=Full+name+and+email+are+required')
   }
 
@@ -101,32 +134,38 @@ export async function inviteStaffMember(formData: FormData) {
 }
 
 export async function revokeStaffInvitation(formData: FormData) {
-  const supabase = await createClient()
-  const invitationId = formData.get('invitationId') as string
+  const { supabase, profile } = await getCentreAdminContext()
+  const invitationId = (formData.get('invitationId') as string)?.trim()
+  if (!invitationId) {
+    redirect('/dashboard/staff?error=Invitation+is+required')
+  }
 
-  if (!invitationId) return
-
-  await supabase
+  const { data, error } = await supabase
     .from('staff_invitations')
     .update({ status: 'revoked' })
     .eq('id', invitationId)
+    .eq('organization_id', profile.organization_id)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle()
+
+  if (error || !data) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(
+        error?.message || 'Pending invitation was not found'
+      )}`
+    )
+  }
 
   revalidatePath('/dashboard/staff')
 }
 
 export async function offboardStaffMember(formData: FormData) {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/login')
+  const { supabase, user, profile } = await getCentreAdminContext()
+  const staffId = (formData.get('staffId') as string)?.trim()
+  if (!staffId) {
+    redirect('/dashboard/staff?error=Staff+member+is+required')
   }
-
-  const staffId = formData.get('staffId') as string
-  if (!staffId) return
 
   if (staffId === user.id) {
     redirect(
@@ -136,16 +175,24 @@ export async function offboardStaffMember(formData: FormData) {
 
   const todayIso = new Date().toISOString().split('T')[0]
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .update({
       status: 'offboarded',
       offboarded_date: todayIso,
     })
     .eq('id', staffId)
+    .eq('organization_id', profile.organization_id)
+    .eq('status', 'active')
+    .select('id')
+    .maybeSingle()
 
-  if (error) {
-    redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`)
+  if (error || !data) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(
+        error?.message || 'Active staff member was not found in your centre'
+      )}`
+    )
   }
 
   revalidatePath('/dashboard/staff')
@@ -155,39 +202,38 @@ export async function offboardStaffMember(formData: FormData) {
 }
 
 export async function reactivateStaffMember(formData: FormData) {
-  const supabase = await createClient()
-  const staffId = formData.get('staffId') as string
+  const { supabase, profile } = await getCentreAdminContext()
+  const staffId = (formData.get('staffId') as string)?.trim()
+  if (!staffId) {
+    redirect('/dashboard/staff?error=Staff+member+is+required')
+  }
 
-  if (!staffId) return
-
-  await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .update({
       status: 'active',
       offboarded_date: null,
     })
     .eq('id', staffId)
+    .eq('organization_id', profile.organization_id)
+    .eq('status', 'offboarded')
+    .select('id')
+    .maybeSingle()
+
+  if (error || !data) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(
+        error?.message || 'Offboarded staff member was not found'
+      )}`
+    )
+  }
 
   revalidatePath('/dashboard/staff')
   redirect('/dashboard/staff?success=Staff+member+access+restored')
 }
 
 export async function addStaffCertification(formData: FormData) {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/login')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('organization_id')
-    .eq('id', user.id)
-    .single()
+  const { supabase, profile } = await getCentreAdminContext()
 
   const staffId = (formData.get('staffId') as string)?.trim()
   const credentialType =
@@ -198,10 +244,21 @@ export async function addStaffCertification(formData: FormData) {
   const issueDate = (formData.get('issueDate') as string)?.trim() || null
   const expiryDate = (formData.get('expiryDate') as string)?.trim() || null
 
-  if (!profile?.organization_id || !staffId || !title) {
+  if (!staffId || !title || title.length > 160) {
     redirect(
       '/dashboard/staff?error=Please+select+a+staff+member+and+credential+title'
     )
+  }
+
+  const { data: staff } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('id', staffId)
+    .eq('organization_id', profile.organization_id)
+    .eq('status', 'active')
+    .maybeSingle()
+  if (!staff) {
+    redirect('/dashboard/staff?error=Select+an+active+staff+member+from+your+centre')
   }
 
   const todayIso = new Date().toISOString().split('T')[0]
@@ -227,21 +284,7 @@ export async function addStaffCertification(formData: FormData) {
 }
 
 export async function logStaffActivity(formData: FormData) {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/login')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('organization_id')
-    .eq('id', user.id)
-    .single()
+  const { supabase, user, profile } = await getActiveStaffContext()
 
   const staffId = (formData.get('staffId') as string)?.trim() || user.id
   const logDate =
@@ -251,11 +294,33 @@ export async function logStaffActivity(formData: FormData) {
     (formData.get('activityCategory') as string)?.trim() ||
     'Direct Clinical Care'
   const taskSummary = (formData.get('taskSummary') as string)?.trim()
-  const hoursWorked = Number(formData.get('hoursWorked') || 1)
+  const hoursWorked = Number(formData.get('hoursWorked'))
   const status = (formData.get('status') as string)?.trim() || 'completed'
 
-  if (!profile?.organization_id || !taskSummary) {
+  if (
+    !taskSummary ||
+    taskSummary.length > 1000 ||
+    !Number.isFinite(hoursWorked) ||
+    hoursWorked <= 0 ||
+    hoursWorked > 24 ||
+    !['pending', 'in_progress', 'completed'].includes(status)
+  ) {
     redirect('/dashboard/staff?error=Task+description+is+required')
+  }
+
+  if (staffId !== user.id && profile.role !== 'centre_admin') {
+    redirect('/dashboard/staff?error=You+can+only+log+your+own+activity')
+  }
+
+  const { data: targetStaff } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('id', staffId)
+    .eq('organization_id', profile.organization_id)
+    .eq('status', 'active')
+    .maybeSingle()
+  if (!targetStaff) {
+    redirect('/dashboard/staff?error=Select+an+active+staff+member+from+your+centre')
   }
 
   const { error } = await supabase.from('staff_activity_logs').insert({
@@ -264,7 +329,7 @@ export async function logStaffActivity(formData: FormData) {
     log_date: logDate,
     activity_category: activityCategory,
     task_summary: taskSummary,
-    hours_worked: hoursWorked > 0 && hoursWorked <= 24 ? hoursWorked : 1,
+    hours_worked: hoursWorked,
     status,
   })
 
@@ -277,15 +342,170 @@ export async function logStaffActivity(formData: FormData) {
 }
 
 export async function completeActivityLog(formData: FormData) {
-  const supabase = await createClient()
-  const logId = formData.get('logId') as string
+  const { supabase, user, profile } = await getActiveStaffContext()
+  const logId = (formData.get('logId') as string)?.trim()
+  if (!logId) {
+    redirect('/dashboard/staff?error=Activity+log+is+required')
+  }
 
-  if (!logId) return
+  const { data: activity, error: activityError } = await supabase
+    .from('staff_activity_logs')
+    .select('staff_id')
+    .eq('id', logId)
+    .eq('organization_id', profile.organization_id)
+    .maybeSingle()
 
-  await supabase
+  if (activityError || !activity) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(
+        activityError?.message || 'Activity log was not found'
+      )}`
+    )
+  }
+  if (activity.staff_id !== user.id && profile.role !== 'centre_admin') {
+    redirect('/dashboard/staff?error=You+can+only+complete+your+own+activity')
+  }
+
+  const { data, error } = await supabase
     .from('staff_activity_logs')
     .update({ status: 'completed' })
     .eq('id', logId)
+    .eq('organization_id', profile.organization_id)
+    .in('status', ['pending', 'in_progress'])
+    .select('id')
+    .maybeSingle()
+
+  if (error || !data) {
+    redirect(
+      `/dashboard/staff?error=${encodeURIComponent(
+        error?.message || 'Pending activity log was not found'
+      )}`
+    )
+  }
 
   revalidatePath('/dashboard/staff')
+}
+
+export async function saveEmployeeRecord(formData: FormData) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const { data: admin } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+
+  if (
+    !admin?.organization_id ||
+    admin.status !== 'active' ||
+    admin.role !== 'centre_admin'
+  ) {
+    redirect('/dashboard/staff?error=Only+active+Centre+Admins+can+manage+employee+records')
+  }
+
+  const staffId = (formData.get('staffId') as string)?.trim()
+  const annualAllowance = Number(formData.get('annualLeaveAllowance'))
+  const sickAllowance = Number(formData.get('sickLeaveAllowance'))
+  if (
+    !staffId ||
+    !Number.isFinite(annualAllowance) ||
+    annualAllowance < 0 ||
+    annualAllowance > 365 ||
+    !Number.isFinite(sickAllowance) ||
+    sickAllowance < 0 ||
+    sickAllowance > 365
+  ) {
+    redirect(
+      `/dashboard/staff/${staffId}?error=Enter+valid+annual+and+sick+leave+allowances`
+    )
+  }
+
+  const { data: staff } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('id', staffId)
+    .eq('organization_id', admin.organization_id)
+    .maybeSingle()
+
+  if (!staff) {
+    redirect('/dashboard/staff?error=Staff+member+not+found+in+your+centre')
+  }
+
+  const managerId = (formData.get('managerId') as string)?.trim() || null
+  if (managerId) {
+    const { data: manager } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', managerId)
+      .eq('organization_id', admin.organization_id)
+      .maybeSingle()
+
+    if (!manager) {
+      redirect(
+        `/dashboard/staff/${staffId}?error=Select+a+manager+from+your+centre`
+      )
+    }
+  }
+
+  const record = {
+    organization_id: admin.organization_id,
+    staff_id: staffId,
+    address: (formData.get('address') as string)?.trim() || null,
+    emergency_contact_name:
+      (formData.get('emergencyContactName') as string)?.trim() || null,
+    emergency_contact_phone:
+      (formData.get('emergencyContactPhone') as string)?.trim() || null,
+    contract_end_date:
+      (formData.get('contractEndDate') as string)?.trim() || null,
+    manager_id: managerId,
+    qualifications:
+      (formData.get('qualifications') as string)?.trim() || null,
+    professional_development_notes:
+      (formData.get('professionalDevelopmentNotes') as string)?.trim() || null,
+    updated_by: user.id,
+    updated_at: new Date().toISOString(),
+  }
+
+  const { error: recordError } = await supabase
+    .from('employee_records')
+    .upsert(record, { onConflict: 'staff_id' })
+
+  if (recordError) {
+    redirect(
+      `/dashboard/staff/${staffId}?error=${encodeURIComponent(recordError.message)}`
+    )
+  }
+
+  const { data: updatedProfile, error: allowanceError } = await supabase
+    .from('profiles')
+    .update({
+      annual_leave_allowance: annualAllowance,
+      sick_leave_allowance: sickAllowance,
+    })
+    .eq('id', staffId)
+    .eq('organization_id', admin.organization_id)
+    .select('id')
+    .maybeSingle()
+
+  if (allowanceError || !updatedProfile) {
+    redirect(
+      `/dashboard/staff/${staffId}?error=${encodeURIComponent(
+        `Employee record saved, but leave allowances were not updated: ${
+          allowanceError?.message || 'staff profile could not be updated'
+        }`
+      )}`
+    )
+  }
+
+  revalidatePath('/dashboard/staff')
+  revalidatePath(`/dashboard/staff/${staffId}`)
+  revalidatePath('/dashboard/leave')
+  redirect(`/dashboard/staff/${staffId}?success=Employee+record+saved`)
 }

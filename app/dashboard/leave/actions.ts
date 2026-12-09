@@ -4,6 +4,23 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../../utils/supabase/server'
 
+const LEAVE_TYPES = [
+  'Annual Leave',
+  'Sick Leave',
+  'Study / Conference Leave',
+  'Maternity / Paternity Leave',
+  'Compassionate Leave',
+  'Unpaid Leave',
+]
+
+function isValidDate(value: string) {
+  const parsed = Date.parse(value)
+  return (
+    Number.isFinite(parsed) &&
+    new Date(parsed).toISOString().slice(0, 10) === value
+  )
+}
+
 export async function submitLeaveRequest(formData: FormData) {
   const supabase = await createClient()
 
@@ -17,11 +34,11 @@ export async function submitLeaveRequest(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('organization_id, role')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  if (!profile?.organization_id) {
+  if (!profile?.organization_id || profile.status !== 'active') {
     redirect('/dashboard/leave?error=No+organization+linked+to+your+account')
   }
 
@@ -38,8 +55,14 @@ export async function submitLeaveRequest(formData: FormData) {
   const daysCount = Number(formData.get('daysCount') || 1)
   const reason = (formData.get('reason') as string)?.trim() || null
 
-  if (!startDate || !endDate) {
+  if (!startDate || !endDate || !isValidDate(startDate) || !isValidDate(endDate)) {
     redirect('/dashboard/leave?error=Start+date+and+end+date+are+required')
+  }
+  if (
+    !LEAVE_TYPES.includes(leaveType) ||
+    (reason && reason.length > 1000)
+  ) {
+    redirect('/dashboard/leave?error=Select+a+valid+leave+type+and+reason')
   }
 
   if (endDate < startDate) {
@@ -48,8 +71,28 @@ export async function submitLeaveRequest(formData: FormData) {
     )
   }
 
-  if (Number.isNaN(daysCount) || daysCount <= 0) {
-    redirect('/dashboard/leave?error=Days+count+must+be+greater+than+zero')
+  if (
+    Number.isNaN(daysCount) ||
+    daysCount <= 0 ||
+    daysCount > 90 ||
+    !Number.isInteger(daysCount * 2)
+  ) {
+    redirect('/dashboard/leave?error=Days+must+be+0.5+increments+between+0.5+and+90')
+  }
+
+  if (startDate.slice(0, 4) !== endDate.slice(0, 4)) {
+    redirect('/dashboard/leave?error=Leave+requests+must+fall+within+one+calendar+year')
+  }
+
+  const { data: targetStaff, error: targetError } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('id', staffId)
+    .eq('organization_id', profile.organization_id)
+    .eq('status', 'active')
+    .maybeSingle()
+  if (targetError || !targetStaff) {
+    redirect('/dashboard/leave?error=Choose+an+active+staff+member+from+your+centre')
   }
 
   const { error } = await supabase.from('leave_requests').insert({
@@ -86,11 +129,15 @@ export async function reviewLeaveRequest(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'centre_admin') {
+  if (
+    profile?.role !== 'centre_admin' ||
+    profile.status !== 'active' ||
+    !profile.organization_id
+  ) {
     redirect(
       '/dashboard/leave?error=Only+Centre+Admins+can+approve+or+reject+leave+requests'
     )
@@ -101,22 +148,24 @@ export async function reviewLeaveRequest(formData: FormData) {
   const reviewerNote =
     (formData.get('reviewerNote') as string)?.trim() || null
 
-  if (!requestId || (decision !== 'approved' && decision !== 'rejected')) {
+  if (
+    !requestId ||
+    (decision !== 'approved' && decision !== 'rejected') ||
+    (reviewerNote && reviewerNote.length > 1000)
+  ) {
     redirect('/dashboard/leave?error=Invalid+review+decision')
   }
 
-  const { error } = await supabase
-    .from('leave_requests')
-    .update({
-      status: decision,
-      reviewed_by: user.id,
-      reviewer_note: reviewerNote,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('id', requestId)
+  const { error } = await supabase.rpc('review_leave_request', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_reviewer_note: reviewerNote,
+  })
 
   if (error) {
-    redirect(`/dashboard/leave?error=${encodeURIComponent(error.message)}`)
+    redirect(
+      `/dashboard/leave?error=${encodeURIComponent(error.message)}`
+    )
   }
 
   revalidatePath('/dashboard/leave')
@@ -129,15 +178,37 @@ export async function reviewLeaveRequest(formData: FormData) {
 
 export async function cancelLeaveRequest(formData: FormData) {
   const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
   const requestId = (formData.get('requestId') as string)?.trim()
 
-  if (!requestId) return
+  if (!requestId) {
+    redirect('/dashboard/leave?error=Leave+request+is+required')
+  }
 
-  await supabase
+  const { data: cancelled, error } = await supabase
     .from('leave_requests')
     .update({ status: 'cancelled' })
     .eq('id', requestId)
+    .eq('staff_id', user.id)
     .eq('status', 'pending')
+    .select('id')
+    .maybeSingle()
+
+  if (error) {
+    redirect(`/dashboard/leave?error=${encodeURIComponent(error.message)}`)
+  }
+  if (!cancelled) {
+    redirect(
+      '/dashboard/leave?error=Only+your+own+pending+leave+requests+can+be+cancelled'
+    )
+  }
 
   revalidatePath('/dashboard/leave')
   redirect('/dashboard/leave?success=Pending+leave+request+cancelled')

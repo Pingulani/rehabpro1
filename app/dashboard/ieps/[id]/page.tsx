@@ -31,6 +31,16 @@ interface GoalRow {
   latest_progress_note: string | null
 }
 
+interface ProgressUpdateRow {
+  id: string
+  goal_id: string
+  progress_percent: number
+  status: string
+  note: string | null
+  created_at: string
+  profiles: { full_name: string } | { full_name: string }[] | null
+}
+
 function GoalStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     not_started: 'bg-gray-100 text-gray-600 border-gray-200',
@@ -90,6 +100,25 @@ async function IepDetailContent({
   }
 
   const goals = (goalsData as GoalRow[] | null) || []
+  const { data: progressData } = goals.length
+    ? await supabase
+        .from('iep_goal_progress_updates')
+        .select(
+          'id, goal_id, progress_percent, status, note, created_at, profiles!iep_goal_progress_updates_recorded_by_fkey(full_name)'
+        )
+        .in(
+          'goal_id',
+          goals.map((goal) => goal.id)
+        )
+        .order('created_at', { ascending: false })
+    : { data: [] }
+  const progressUpdates = (progressData as ProgressUpdateRow[] | null) || []
+  const updatesByGoal = new Map<string, ProgressUpdateRow[]>()
+  for (const update of progressUpdates) {
+    const updates = updatesByGoal.get(update.goal_id) || []
+    updates.push(update)
+    updatesByGoal.set(update.goal_id, updates)
+  }
   const client = Array.isArray(iep.clients) ? iep.clients[0] : iep.clients
   const therapist = Array.isArray(iep.profiles) ? iep.profiles[0] : iep.profiles
   const org = Array.isArray(iep.organizations)
@@ -432,6 +461,37 @@ async function IepDetailContent({
                     {goal.latest_progress_note}
                   </p>
                 )}
+
+                  {(updatesByGoal.get(goal.id) || []).length > 0 && (
+                    <div className="space-y-2 border-t border-gray-100 pt-3">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Progress history
+                      </h3>
+                      {(updatesByGoal.get(goal.id) || []).slice(0, 5).map((update) => {
+                        const author = Array.isArray(update.profiles)
+                          ? update.profiles[0]
+                          : update.profiles
+                        return (
+                          <div
+                            key={update.id}
+                            className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-700"
+                          >
+                            <div className="flex flex-wrap justify-between gap-2">
+                              <span className="font-semibold">
+                                {update.progress_percent}% ·{' '}
+                                {update.status.replace('_', ' ')}
+                              </span>
+                              <span className="text-gray-500">
+                                {new Date(update.created_at).toLocaleString()}
+                                {author?.full_name ? ` · ${author.full_name}` : ''}
+                              </span>
+                            </div>
+                            {update.note && <p className="mt-1">{update.note}</p>}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
 
                 {/* Interactive Progress Update Form (Hidden when printing) */}
                 <form

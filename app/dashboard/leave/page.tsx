@@ -108,42 +108,72 @@ async function LeaveContent({
   }
 
   const todayIso = new Date().toISOString().split('T')[0]
+  const currentYear = todayIso.slice(0, 4)
+
+  const { data: myProfile, error: profileError } = await supabase
+    .from('profiles')
+    .select(
+      'organization_id, role, status, annual_leave_allowance, sick_leave_allowance'
+    )
+    .eq('id', user.id)
+    .single()
+
+  if (
+    profileError ||
+    !myProfile?.organization_id ||
+    myProfile.status !== 'active'
+  ) {
+    redirect('/login')
+  }
+
+  const isAdmin = myProfile.role === 'centre_admin'
+  let staffQuery = supabase
+    .from('profiles')
+    .select(
+      'id, full_name, role, department, annual_leave_allowance, sick_leave_allowance'
+    )
+    .eq('organization_id', myProfile.organization_id)
+    .eq('status', 'active')
+    .order('full_name', { ascending: true })
+  let leaveQuery = supabase
+    .from('leave_requests')
+    .select('*')
+    .eq('organization_id', myProfile.organization_id)
+    .order('created_at', { ascending: false })
+  let sessionsQuery = supabase
+    .from('therapy_sessions')
+    .select(
+      'id, therapist_id, session_date, start_time, therapy_type, clients(full_name, client_code)'
+    )
+    .eq('organization_id', myProfile.organization_id)
+    .eq('status', 'scheduled')
+    .order('session_date', { ascending: true })
+    .order('start_time', { ascending: true })
+
+  if (!isAdmin) {
+    staffQuery = staffQuery.eq('id', user.id)
+    leaveQuery = leaveQuery.eq('staff_id', user.id)
+    sessionsQuery = sessionsQuery.eq('therapist_id', user.id)
+  }
 
   const [
-    { data: myProfile },
-    { data: staffData },
-    { data: leaveData },
-    { data: sessionsData },
-  ] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('role, annual_leave_allowance, sick_leave_allowance')
-      .eq('id', user.id)
-      .single(),
-    supabase
-      .from('profiles')
-      .select(
-        'id, full_name, role, department, annual_leave_allowance, sick_leave_allowance'
-      )
-      .eq('status', 'active')
-      .order('full_name', { ascending: true }),
-    supabase
-      .from('leave_requests')
-      .select('*')
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('therapy_sessions')
-      .select(
-        'id, therapist_id, session_date, start_time, therapy_type, clients(full_name, client_code)'
-      )
-      .eq('status', 'scheduled')
-      .order('session_date', { ascending: true })
-      .order('start_time', { ascending: true }),
-  ])
+    { data: staffData, error: staffError },
+    { data: leaveData, error: leaveError },
+    { data: sessionsData, error: sessionsError },
+  ] = await Promise.all([staffQuery, leaveQuery, sessionsQuery])
+  if (staffError || leaveError || sessionsError) {
+    throw new Error(
+      `Could not load leave records: ${
+        staffError?.message || leaveError?.message || sessionsError?.message
+      }`
+    )
+  }
 
-  const isAdmin = myProfile?.role === 'centre_admin'
   const activeStaff = (staffData as StaffLeaveProfile[] | null) || []
   const allRequests = (leaveData as LeaveRequestRow[] | null) || []
+  const currentYearRequests = allRequests.filter(
+    (request) => request.start_date.slice(0, 4) === currentYear
+  )
   const scheduledSessions =
     (sessionsData as ScheduledSessionRow[] | null) || []
 
@@ -154,7 +184,7 @@ async function LeaveContent({
 
   // Calculate used and remaining leave balances per staff member
   const staffBalances = activeStaff.map((member) => {
-    const approvedForStaff = allRequests.filter(
+    const approvedForStaff = currentYearRequests.filter(
       (r) => r.staff_id === member.id && r.status === 'approved'
     )
     const annualUsed = approvedForStaff
@@ -213,7 +243,7 @@ async function LeaveContent({
 
   // Centre-wide absence report breakdown (approved days by leave type)
   const absenceByType = LEAVE_TYPES.map((type) => {
-    const days = allRequests
+    const days = currentYearRequests
       .filter((r) => r.status === 'approved' && r.leave_type === type)
       .reduce((sum, r) => sum + Number(r.days_count || 0), 0)
     return { type, days }
@@ -233,15 +263,16 @@ async function LeaveContent({
             Leave-Day &amp; Absence Tracking
           </h1>
           <p className="text-sm text-gray-600 mt-1">
-            Monitor staff leave balances, approve time-off requests, and catch
-            therapy schedule conflicts early.
+            {isAdmin
+              ? 'Monitor staff leave balances, approve time-off requests, and catch therapy schedule conflicts early.'
+              : 'Track your leave balances and requests, and check for therapy schedule conflicts.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-medium bg-white border border-gray-200 px-3.5 py-2 rounded-lg text-gray-700">
           <CalendarOff className="w-4 h-4 text-teal-600" />
           <span>
-            Pending Approvals:{' '}
+            {isAdmin ? 'Pending Approvals:' : 'Your Pending Requests:'}{' '}
             <strong className="text-gray-900">
               {allRequests.filter((r) => r.status === 'pending').length}
             </strong>
@@ -265,7 +296,7 @@ async function LeaveContent({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase text-gray-500">
-            Your Annual Leave Balance
+            Your Annual Leave Balance · {currentYear}
           </p>
           <p className="text-2xl font-bold text-teal-700 mt-1">
             {myBalance ? myBalance.annualRemaining.toFixed(1) : '21.0'} days
@@ -278,7 +309,7 @@ async function LeaveContent({
 
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase text-gray-500">
-            Your Sick Leave Balance
+            Your Sick Leave Balance · {currentYear}
           </p>
           <p className="text-2xl font-bold text-gray-900 mt-1">
             {myBalance ? myBalance.sickRemaining.toFixed(1) : '14.0'} days
@@ -499,43 +530,45 @@ async function LeaveContent({
           </div>
 
           {/* Centre Staff Leave Balances Table */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-3">
-            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-              <Users className="w-4 h-4 text-teal-600" />
-              Staff Leave Balances
-            </h3>
+          {isAdmin && (
+            <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-3">
+              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                <Users className="w-4 h-4 text-teal-600" />
+                Staff Leave Balances · {currentYear}
+              </h3>
 
-            <div className="divide-y divide-gray-100 text-xs">
-              {staffBalances.map((b) => (
-                <div key={b.id} className="py-2.5 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-gray-900">
-                      {b.full_name}
-                    </span>
-                    <span className="text-gray-500">
-                      {b.department || 'Clinical'}
-                    </span>
+              <div className="divide-y divide-gray-100 text-xs">
+                {staffBalances.map((b) => (
+                  <div key={b.id} className="py-2.5 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-gray-900">
+                        {b.full_name}
+                      </span>
+                      <span className="text-gray-500">
+                        {b.department || 'Clinical'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span>
+                        Annual:{' '}
+                        <strong className="text-teal-700">
+                          {b.annualRemaining.toFixed(1)}
+                        </strong>
+                        /{b.annualAllowance.toFixed(0)}d left
+                      </span>
+                      <span>
+                        Sick:{' '}
+                        <strong className="text-gray-900">
+                          {b.sickRemaining.toFixed(1)}
+                        </strong>
+                        /{b.sickAllowance.toFixed(0)}d left
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span>
-                      Annual:{' '}
-                      <strong className="text-teal-700">
-                        {b.annualRemaining.toFixed(1)}
-                      </strong>
-                      /{b.annualAllowance.toFixed(0)}d left
-                    </span>
-                    <span>
-                      Sick:{' '}
-                      <strong className="text-gray-900">
-                        {b.sickRemaining.toFixed(1)}
-                      </strong>
-                      /{b.sickAllowance.toFixed(0)}d left
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Right Column: Leave Requests Approval Queue & Absence Report */}
@@ -705,51 +738,53 @@ async function LeaveContent({
           )}
 
           {/* Centre Absence Summary Report */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-teal-600" />
-                Approved Absence Summary Report
-              </h3>
-              <span className="text-xs font-semibold text-gray-600">
-                Total Approved: {totalApprovedDays.toFixed(1)} days
-              </span>
-            </div>
-
-            {absenceByType.length === 0 ? (
-              <p className="text-xs text-gray-500">
-                Approved leave requests will automatically populate this
-                absence summary report.
-              </p>
-            ) : (
-              <div className="space-y-2.5 pt-1">
-                {absenceByType.map((item) => {
-                  const pct =
-                    totalApprovedDays > 0
-                      ? Math.round((item.days / totalApprovedDays) * 100)
-                      : 0
-                  return (
-                    <div key={item.type} className="space-y-1 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-gray-800">
-                          {item.type}
-                        </span>
-                        <span className="font-semibold text-gray-700">
-                          {item.days.toFixed(1)} days ({pct}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-teal-600 rounded-full"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
+          {isAdmin && (
+            <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-teal-600" />
+                  Approved Absence Summary Report
+                </h3>
+                <span className="text-xs font-semibold text-gray-600">
+                  Total Approved: {totalApprovedDays.toFixed(1)} days
+                </span>
               </div>
-            )}
-          </div>
+
+              {absenceByType.length === 0 ? (
+                <p className="text-xs text-gray-500">
+                  Approved leave requests will automatically populate this
+                  absence summary report.
+                </p>
+              ) : (
+                <div className="space-y-2.5 pt-1">
+                  {absenceByType.map((item) => {
+                    const pct =
+                      totalApprovedDays > 0
+                        ? Math.round((item.days / totalApprovedDays) * 100)
+                        : 0
+                    return (
+                      <div key={item.type} className="space-y-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-gray-800">
+                            {item.type}
+                          </span>
+                          <span className="font-semibold text-gray-700">
+                            {item.days.toFixed(1)} days ({pct}%)
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-teal-600 rounded-full"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

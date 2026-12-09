@@ -73,6 +73,7 @@ async function IepsDirectoryContent({
     status?: string
     new?: string
     error?: string
+    clientId?: string
   }>
 }) {
   await connection()
@@ -80,6 +81,7 @@ async function IepsDirectoryContent({
   const statusFilter = params.status || 'all'
   const showNewForm = params.new === '1'
   const errorMessage = params.error
+  const preselectedClientId = params.clientId || ''
 
   const supabase = await createClient()
   const {
@@ -177,6 +179,11 @@ async function IepsDirectoryContent({
                 <select
                   name="clientId"
                   required
+                  defaultValue={
+                    clients.some((client) => client.id === preselectedClientId)
+                      ? preselectedClientId
+                      : ''
+                  }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
                 >
                   {clients.map((client) => (
@@ -441,7 +448,12 @@ async function IepsDirectoryContent({
 export default function IepsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; new?: string; error?: string }>
+  searchParams: Promise<{
+    status?: string
+    new?: string
+    error?: string
+    clientId?: string
+  }>
 }) {
   return (
     <Suspense

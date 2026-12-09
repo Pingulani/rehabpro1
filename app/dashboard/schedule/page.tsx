@@ -83,12 +83,17 @@ function formatTime(rawTime: string) {
 async function ScheduleContent({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ status?: string; error?: string }>
+  searchParamsPromise: Promise<{
+    status?: string
+    error?: string
+    clientId?: string
+  }>
 }) {
   await connection()
   const params = await searchParamsPromise
   const statusFilter = params.status || 'all'
   const errorMessage = params.error
+  const preselectedClientId = params.clientId || ''
 
   const supabase = await createClient()
   const {
@@ -123,6 +128,11 @@ async function ScheduleContent({
     ])
 
   const clients = (clientsData as ClientOption[] | null) || []
+  const clientSelection = clients.some(
+    (client) => client.id === preselectedClientId
+  )
+    ? preselectedClientId
+    : ''
   const staff = (staffData as TherapistOption[] | null) || []
   const allSessions = (sessionsData as SessionRow[] | null) || []
 
@@ -219,6 +229,7 @@ async function ScheduleContent({
                   <select
                     name="clientId"
                     required
+                    defaultValue={clientSelection}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
                     {clients.map((client) => (
@@ -594,7 +605,11 @@ async function ScheduleContent({
 export default function SchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; error?: string }>
+  searchParams: Promise<{
+    status?: string
+    error?: string
+    clientId?: string
+  }>
 }) {
   return (
     <Suspense

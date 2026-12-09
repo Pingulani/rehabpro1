@@ -4,6 +4,14 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../../utils/supabase/server'
 
+function isValidIsoDate(value: string) {
+  const parsed = Date.parse(value)
+  return (
+    Number.isFinite(parsed) &&
+    new Date(parsed).toISOString().slice(0, 10) === value
+  )
+}
+
 const TEMPLATE_STARTER_GOALS: Record<
   string,
   {
@@ -99,12 +107,16 @@ export async function createClientIep(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('organization_id')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  if (!profile?.organization_id) {
-    redirect('/dashboard/ieps?error=No+organization+linked+to+your+account')
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role)
+  ) {
+    redirect('/dashboard/ieps?error=An+active+clinical+profile+is+required')
   }
 
   const clientId = (formData.get('clientId') as string)?.trim()
@@ -120,8 +132,30 @@ export async function createClientIep(formData: FormData) {
     (formData.get('summaryNotes') as string)?.trim() || null
   const seedTemplateGoals = formData.get('seedTemplateGoals') === 'on'
 
-  if (!clientId || !title) {
+  if (
+    !clientId ||
+    !title ||
+    title.length > 160 ||
+    (summaryNotes && summaryNotes.length > 2000) ||
+    (!Object.keys(TEMPLATE_STARTER_GOALS).includes(templateName) &&
+      templateName !== 'Custom Multidisciplinary Plan') ||
+    !isValidIsoDate(startDate) ||
+    (reviewDate &&
+      (!isValidIsoDate(reviewDate) || reviewDate < startDate))
+  ) {
     redirect('/dashboard/ieps?new=1&error=Please+select+a+client+and+plan+title')
+  }
+
+  const { data: client, error: clientError } = await supabase
+    .from('clients')
+    .select('id')
+    .eq('id', clientId)
+    .eq('organization_id', profile.organization_id)
+    .neq('status', 'discharged')
+    .maybeSingle()
+
+  if (clientError || !client) {
+    redirect('/dashboard/ieps?new=1&error=Select+an+active+client+from+your+centre')
   }
 
   const { data: createdIep, error } = await supabase
@@ -162,7 +196,17 @@ export async function createClientIep(formData: FormData) {
       status: 'in_progress',
     }))
 
-    await supabase.from('iep_goals').insert(starterRows)
+    const { error: starterGoalsError } = await supabase
+      .from('iep_goals')
+      .insert(starterRows)
+
+    if (starterGoalsError) {
+      redirect(
+        `/dashboard/ieps/${createdIep.id}?error=${encodeURIComponent(
+          `IEP created, but starter goals could not be added: ${starterGoalsError.message}`
+        )}`
+      )
+    }
   }
 
   revalidatePath('/dashboard')
@@ -172,15 +216,44 @@ export async function createClientIep(formData: FormData) {
 
 export async function updateIepStatus(formData: FormData) {
   const supabase = await createClient()
-  const iepId = formData.get('iepId') as string
-  const status = formData.get('status') as string
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
 
-  if (!iepId || !status) return
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+  const iepId = (formData.get('iepId') as string)?.trim()
+  const status = (formData.get('status') as string)?.trim()
 
-  await supabase
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role) ||
+    !iepId ||
+    !['draft', 'active', 'completed', 'archived'].includes(status)
+  ) {
+    redirect('/dashboard/ieps?error=You+are+not+authorized+to+change+this+plan')
+  }
+
+  const { data, error } = await supabase
     .from('client_ieps')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', iepId)
+    .eq('organization_id', profile.organization_id)
+    .select('id')
+    .maybeSingle()
+
+  if (error || !data) {
+    redirect(
+      `/dashboard/ieps/${iepId}?error=${encodeURIComponent(
+        error?.message || 'IEP was not found in your centre'
+      )}`
+    )
+  }
 
   revalidatePath('/dashboard/ieps')
   revalidatePath(`/dashboard/ieps/${iepId}`)
@@ -199,7 +272,7 @@ export async function addIepGoal(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('organization_id')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
@@ -212,8 +285,25 @@ export async function addIepGoal(formData: FormData) {
     (formData.get('targetCriteria') as string)?.trim() || null
   const targetDate = (formData.get('targetDate') as string)?.trim() || null
 
-  if (!profile?.organization_id || !iepId || !goalDescription) {
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role) ||
+    !iepId ||
+    !goalDescription ||
+    goalDescription.length > 2000
+  ) {
     redirect(`/dashboard/ieps/${iepId}?error=Goal+description+is+required`)
+  }
+
+  const { data: iep } = await supabase
+    .from('client_ieps')
+    .select('id')
+    .eq('id', iepId)
+    .eq('organization_id', profile.organization_id)
+    .maybeSingle()
+  if (!iep) {
+    redirect(`/dashboard/ieps?error=IEP+not+found+in+your+centre`)
   }
 
   const { error } = await supabase.from('iep_goals').insert({
@@ -241,28 +331,89 @@ export async function addIepGoal(formData: FormData) {
 
 export async function updateIepGoalProgress(formData: FormData) {
   const supabase = await createClient()
-  const goalId = formData.get('goalId') as string
-  const iepId = formData.get('iepId') as string
-  const rawPercent = Number(formData.get('progressPercent') ?? 0)
-  const progressPercent = Math.min(100, Math.max(0, rawPercent))
-  const requestedStatus = formData.get('status') as string
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'therapist'].includes(profile.role)
+  ) {
+    redirect('/dashboard/ieps?error=You+are+not+authorized+to+update+clinical+progress')
+  }
+
+  const goalId = (formData.get('goalId') as string)?.trim()
+  const iepId = (formData.get('iepId') as string)?.trim()
+  const rawPercentValue = formData.get('progressPercent')
+  const rawPercent = Number(rawPercentValue)
+  if (
+    !goalId ||
+    !iepId ||
+    rawPercentValue === null ||
+    !Number.isInteger(rawPercent) ||
+    rawPercent < 0 ||
+    rawPercent > 100
+  ) {
+    redirect(`/dashboard/ieps/${iepId}?error=Enter+a+valid+progress+value+from+0+to+100`)
+  }
+
+  const { data: goal, error: goalError } = await supabase
+    .from('iep_goals')
+    .select('id')
+    .eq('id', goalId)
+    .eq('iep_id', iepId)
+    .eq('organization_id', profile.organization_id)
+    .maybeSingle()
+
+  if (goalError || !goal) {
+    redirect(
+      `/dashboard/ieps/${iepId}?error=${encodeURIComponent(
+        goalError?.message || 'Goal not found in your centre'
+      )}`
+    )
+  }
+
+  const progressPercent = rawPercent
+  const requestedStatus = (formData.get('status') as string)?.trim()
   const latestProgressNote =
     (formData.get('latestProgressNote') as string)?.trim() || null
+  const allowedStatuses = ['not_started', 'in_progress', 'achieved', 'revised']
 
-  const status =
-    progressPercent === 100 && requestedStatus !== 'revised'
-      ? 'achieved'
-      : requestedStatus || 'in_progress'
+  if (
+    !allowedStatuses.includes(requestedStatus) ||
+    (latestProgressNote && latestProgressNote.length > 2000)
+  ) {
+    redirect(`/dashboard/ieps/${iepId}?error=Choose+a+valid+goal+status`)
+  }
 
-  await supabase
-    .from('iep_goals')
-    .update({
-      progress_percent: progressPercent,
-      status,
-      latest_progress_note: latestProgressNote,
-      updated_at: new Date().toISOString(),
+  const status = progressPercent === 100 ? 'achieved' : requestedStatus
+
+    const { error } = await supabase.rpc('record_iep_goal_progress', {
+      p_goal_id: goalId,
+      p_organization_id: profile.organization_id,
+      p_progress_percent: progressPercent,
+      p_status: status,
+      p_note: latestProgressNote,
     })
-    .eq('id', goalId)
+
+    if (error) {
+    redirect(
+      `/dashboard/ieps/${iepId}?error=${encodeURIComponent(
+          `Progress update failed: ${error.message}`
+      )}`
+    )
+  }
 
   revalidatePath('/dashboard/ieps')
   revalidatePath(`/dashboard/ieps/${iepId}`)
