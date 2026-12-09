@@ -1712,7 +1712,7 @@ h6 {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  background: var(--navy);
+  background: #1d3834;
   color: white;
   isolation: isolate;
 }
@@ -1732,8 +1732,8 @@ h6 {
 
 .auth-visual-shade {
   background:
-    linear-gradient(180deg, rgb(30 58 95 / 54%) 0%, transparent 36%, rgb(30 58 95 / 82%) 100%),
-    linear-gradient(90deg, rgb(30 58 95 / 18%), rgb(30 58 95 / 8%));
+    linear-gradient(180deg, rgb(9 28 26 / 54%) 0%, transparent 36%, rgb(9 28 26 / 82%) 100%),
+    linear-gradient(90deg, rgb(11 34 31 / 18%), rgb(11 34 31 / 8%));
 }
 
 .auth-visual-brand,
@@ -1770,7 +1770,7 @@ h6 {
 
 .auth-visual-brand > span:last-child > span,
 .auth-mobile-brand > span:last-child > span {
-  color: #99f6e4;
+  color: #a5e1c8;
 }
 
 .auth-visual-content {
@@ -1794,7 +1794,7 @@ h6 {
 }
 
 .auth-visual-kicker svg {
-  color: #99f6e4;
+  color: #a5e1c8;
 }
 
 .auth-visual-content h2 {
@@ -1830,7 +1830,7 @@ h6 {
   border: 1px solid rgb(255 255 255 / 27%);
   border-radius: 0.8rem;
   background: rgb(255 255 255 / 14%);
-  color: #99f6e4;
+  color: #b7eed5;
 }
 
 .auth-visual-proof strong,
@@ -1982,7 +1982,7 @@ h6 {
   border-radius: 0.7rem;
   background: #fff5f3;
   padding: 0.75rem 0.85rem;
-  color: var(--danger);
+  color: #a33e36;
   font-size: 0.8rem;
   line-height: 1.5;
 }
@@ -2079,12 +2079,12 @@ h6 {
 }
 
 .auth-password-toggle:hover {
-  background: #f0fdfa;
-  color: var(--primary);
+  background: #edf5f1;
+  color: #087f75;
 }
 
 .auth-password-toggle:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid #168b73;
   outline-offset: 1px;
 }
 
@@ -2108,7 +2108,7 @@ h6 {
   margin-top: 0.35rem;
   border: 0;
   border-radius: 0.72rem;
-  background: var(--primary);
+  background: #087f75;
   padding: 0.8rem 1rem;
   color: white;
   cursor: pointer;
@@ -2120,8 +2120,8 @@ h6 {
 
 .auth-submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: var(--primary-hover);
-  box-shadow: 0 8px 18px rgb(15 118 110 / 18%);
+  background: #07695f;
+  box-shadow: 0 8px 18px rgb(8 127 117 / 18%);
 }
 
 .auth-submit:disabled {
@@ -2169,7 +2169,7 @@ h6 {
 
 .auth-loading .auth-brand-mark {
   border: 0;
-  background: var(--primary);
+  background: #087f75;
 }
 
 @keyframes auth-shell-enter {
@@ -2323,7 +2323,7 @@ h6 {
 .auth-page {
   overflow-x: hidden;
   overflow-y: auto;
-  background: var(--background);
+  background: #102725;
 }
 
 .auth-background {
@@ -2331,7 +2331,7 @@ h6 {
   z-index: -1;
   inset: 0;
   overflow: hidden;
-  background: var(--background);
+  background: #102725;
   pointer-events: none;
 }
 
@@ -2346,8 +2346,8 @@ h6 {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgb(248 250 252 / 78%) 0%, rgb(248 250 252 / 62%) 42%, rgb(248 250 252 / 82%) 100%),
-    linear-gradient(180deg, rgb(248 250 252 / 50%) 0%, rgb(248 250 252 / 26%) 42%, rgb(248 250 252 / 68%) 100%);
+    linear-gradient(90deg, rgb(9 26 24 / 58%) 0%, rgb(9 26 24 / 48%) 42%, rgb(9 26 24 / 74%) 100%),
+    linear-gradient(180deg, rgb(8 22 21 / 40%) 0%, rgb(8 22 21 / 16%) 42%, rgb(8 22 21 / 50%) 100%);
 }
 
 .auth-shell {
@@ -2387,100 +2387,104 @@ h6 {
   width: 100%;
   max-width: 490px;
   justify-self: end;
-  border: 1px solid var(--border);
+  border: 1px solid rgb(255 255 255 / 58%);
   border-radius: 1.35rem;
-  background: var(--surface);
+  background: rgb(242 248 245 / 52%);
   padding: clamp(1.6rem, 3vw, 2.5rem);
-  box-shadow: 0 24px 80px rgb(30 58 95 / 12%);
+  box-shadow: 0 24px 80px rgb(14 39 34 / 24%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }
 
 .auth-mobile-brand {
-  color: var(--navy);
+  color: #14302f;
 }
 
 .auth-mobile-brand .auth-brand-mark {
-  border-color: var(--border);
-  background: #f0fdfa;
-  color: var(--primary);
+  border-color: #d7e8e1;
+  background: #eaf5f0;
+  color: #087f75;
 }
 
 .auth-back {
-  color: var(--secondary);
+  color: #3f5650;
 }
 
 .auth-back:hover {
-  color: var(--primary);
+  color: #075e57;
 }
 
 .auth-heading h1 {
-  color: var(--navy);
+  color: #102725;
 }
 
 .auth-heading p {
-  color: var(--secondary);
+  color: #203a34;
+  font-weight: 700;
 }
 
 .auth-switch {
-  border-color: var(--border);
-  background: #f1f5f9;
+  border-color: #e3ebe8;
+  background: #f3f6f4;
 }
 
 .auth-switch-indicator {
-  border-color: var(--border);
-  background: var(--surface);
-  box-shadow: 0 2px 6px rgb(30 58 95 / 8%);
+  border-color: #e5eeea;
+  background: white;
+  box-shadow: 0 2px 6px rgb(25 53 47 / 8%);
 }
 
 .auth-switch-option {
-  color: var(--secondary);
+  color: #4b625b;
 }
 
 .auth-switch-selected {
-  color: var(--navy);
+  color: #102f2a;
 }
 
 .auth-field label {
-  color: var(--foreground);
+  color: #243d37;
+  font-weight: 700;
 }
 
 .auth-input-icon {
-  color: var(--secondary);
+  color: #60766f;
 }
 
 .auth-input {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--foreground);
+  border-color: #dfe7e3;
+  background: #fbfcfb;
+  color: #1c3733;
 }
 
 .auth-input::placeholder {
-  color: var(--secondary);
+  color: #687b74;
 }
 
 .auth-input:focus {
-  border-color: var(--primary);
-  background: var(--surface);
-  box-shadow: 0 0 0 3px rgb(15 118 110 / 11%);
+  border-color: #72bbaa;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(8 127 117 / 11%);
 }
 
 .auth-input option {
-  background: var(--surface);
-  color: var(--foreground);
+  background: white;
+  color: #1c3733;
 }
 
 .auth-field-hint,
 .auth-privacy-note {
-  color: var(--secondary);
+  color: #4b625b;
 }
 
 .auth-privacy-note svg {
-  color: var(--primary);
+  color: #168d76;
 }
 
 .auth-loading {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--secondary);
+  border-color: #e3ebe8;
+  background: rgb(255 255 255 / 96%);
+  color: #51635e;
   backdrop-filter: blur(16px);
 }
 
@@ -2495,8 +2499,8 @@ h6 {
 
   .auth-background-shade {
     background:
-      linear-gradient(180deg, rgb(248 250 252 / 72%) 0%, rgb(248 250 252 / 58%) 42%, rgb(248 250 252 / 82%) 100%),
-      rgb(248 250 252 / 35%);
+      linear-gradient(180deg, rgb(9 26 24 / 60%) 0%, rgb(9 26 24 / 48%) 42%, rgb(9 26 24 / 78%) 100%),
+      rgb(9 26 24 / 20%);
   }
 
   .auth-shell {
