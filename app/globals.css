@@ -1312,7 +1312,7 @@ body {
 }
 
 .auth-back {
-  color: #657570;
+  color: #3f5650;
 }
 
 .auth-back:hover {
@@ -1320,11 +1320,12 @@ body {
 }
 
 .auth-heading h1 {
-  color: #14302f;
+  color: #102725;
 }
 
 .auth-heading p {
-  color: #5b6b68;
+  color: #354c46;
+  font-weight: 520;
 }
 
 .auth-switch {
@@ -1339,19 +1340,20 @@ body {
 }
 
 .auth-switch-option {
-  color: #72817d;
+  color: #4b625b;
 }
 
 .auth-switch-selected {
-  color: #1b3834;
+  color: #102f2a;
 }
 
 .auth-field label {
-  color: #334844;
+  color: #243d37;
+  font-weight: 700;
 }
 
 .auth-input-icon {
-  color: #8a9a95;
+  color: #60766f;
 }
 
 .auth-input {
@@ -1361,7 +1363,7 @@ body {
 }
 
 .auth-input::placeholder {
-  color: #a0aca8;
+  color: #687b74;
 }
 
 .auth-input:focus {
@@ -1377,7 +1379,7 @@ body {
 
 .auth-field-hint,
 .auth-privacy-note {
-  color: #7a8984;
+  color: #4b625b;
 }
 
 .auth-privacy-note svg {
