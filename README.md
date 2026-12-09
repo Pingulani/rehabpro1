@@ -35,6 +35,10 @@ migration adds fulfilment fields to existing requisitions and event participant
 records while preserving the original operational tables. The
 [`20261209180000_staff_role_account_setup.sql`](./supabase/migrations/20261209180000_staff_role_account_setup.sql)
 migration adds Finance and HR profile roles.
+The
+[`20261209213300_signup_subscription_tier_fix.sql`](./supabase/migrations/20261209213300_signup_subscription_tier_fix.sql)
+migration fixes the new-centre signup trigger's cast to the subscription-plan
+enum; apply it if Auth signup reports a text-to-enum database error.
 
 Centre Administrators can create Finance, HR, and Therapist accounts from the
 staff directory. They set a temporary password, which the new staff member must
