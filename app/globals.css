@@ -1292,13 +1292,13 @@ body {
   width: 100%;
   max-width: 490px;
   justify-self: end;
-  border: 1px solid #e3ebe8;
+  border: 1px solid rgb(255 255 255 / 58%);
   border-radius: 1.35rem;
-  background: rgb(255 255 255 / 96%);
+  background: rgb(242 248 245 / 84%);
   padding: clamp(1.6rem, 3vw, 2.5rem);
-  box-shadow: 0 24px 80px rgb(14 39 34 / 22%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 24px 80px rgb(14 39 34 / 24%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .auth-mobile-brand {
