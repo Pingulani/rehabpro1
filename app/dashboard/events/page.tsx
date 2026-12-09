@@ -17,13 +17,13 @@ interface CentreEventRow {
   title: string
   event_type: string
   description: string | null
-  starts_at: string
-  ends_at: string
-  venue: string | null
-  coordinator_id: string
-  budget_amount: number
-  actual_amount: number | null
-  currency_code: string
+  event_date: string
+  start_time: string | null
+  location: string | null
+  lead_staff_id: string | null
+  budget_category: string
+  estimated_budget: number
+  actual_expense: number | null
   attendance_count: number | null
   status: string
   outcome_notes: string | null
@@ -74,9 +74,10 @@ async function EventsContent({
     supabase
       .from('centre_events')
       .select(
-        'id, title, event_type, description, starts_at, ends_at, venue, coordinator_id, budget_amount, actual_amount, currency_code, attendance_count, status, outcome_notes'
+        'id, title, event_type, description, event_date, start_time, location, lead_staff_id, budget_category, estimated_budget, actual_expense, attendance_count, status, outcome_notes'
       )
-      .order('starts_at', { ascending: true }),
+      .order('event_date', { ascending: true })
+      .order('start_time', { ascending: true }),
     supabase
       .from('profiles')
       .select('id, full_name')
@@ -170,28 +171,28 @@ async function EventsContent({
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-semibold text-gray-600">
-                  Starts *
+                  Event date *
                   <input
-                    name="startsAt"
-                    type="datetime-local"
+                    name="eventDate"
+                    type="date"
                     required
                     className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-2 text-xs font-normal text-gray-900"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-gray-600">
-                  Ends *
+                  Start time *
                   <input
-                    name="endsAt"
-                    type="datetime-local"
+                    name="startTime"
+                    type="time"
                     required
                     className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-2 text-xs font-normal text-gray-900"
                   />
                 </label>
               </div>
               <label className="block text-xs font-semibold text-gray-600">
-                Venue
+                Location
                 <input
-                  name="venue"
+                  name="location"
                   maxLength={200}
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900"
                   placeholder="Location or meeting link"
@@ -199,9 +200,9 @@ async function EventsContent({
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-semibold text-gray-600">
-                  Coordinator *
+                  Lead staff member *
                   <select
-                    name="coordinatorId"
+                    name="leadStaffId"
                     required
                     defaultValue={user.id}
                     className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
@@ -214,7 +215,7 @@ async function EventsContent({
                   </select>
                 </label>
                 <label className="block text-xs font-semibold text-gray-600">
-                  Budget
+                  Estimated budget (MWK)
                   <input
                     name="budgetAmount"
                     type="number"
@@ -225,16 +226,11 @@ async function EventsContent({
                   />
                 </label>
               </div>
-              <label className="block text-xs font-semibold text-gray-600">
-                Currency
-                <select
-                  name="currencyCode"
-                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
-                >
-                  <option value="MWK">MWK</option>
-                  <option value="USD">USD</option>
-                </select>
-              </label>
+              <input
+                type="hidden"
+                name="budgetCategory"
+                value="Community Outreach & Events"
+              />
               <label className="block text-xs font-semibold text-gray-600">
                 Participating staff
                 <select
@@ -290,28 +286,32 @@ async function EventsContent({
                       {event.title}
                     </p>
                     <p className="mt-1 text-xs text-gray-500">
-                      {event.event_type} ·{' '}
-                      {new Date(event.starts_at).toLocaleString()} –{' '}
-                      {new Date(event.ends_at).toLocaleTimeString()}
+                      {event.event_type} · {event.event_date}
+                      {event.start_time
+                        ? ` at ${event.start_time.slice(0, 5)}`
+                        : ''}
                     </p>
                   </div>
                   <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold capitalize text-gray-700">
-                    {event.status}
+                    {event.status === 'upcoming' ? 'scheduled' : event.status}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
-                  <span>Venue: {event.venue || 'Not specified'}</span>
+                  <span>Location: {event.location || 'Not specified'}</span>
                   <span>
-                    Coordinator: {staffById.get(event.coordinator_id) || 'Staff'}
+                    Lead: {event.lead_staff_id
+                      ? staffById.get(event.lead_staff_id) || 'Staff'
+                      : 'Not assigned'}
                   </span>
                   <span>
-                    Budget: {event.currency_code}{' '}
-                    {Number(event.budget_amount).toLocaleString()}
+                    Budget category: {event.budget_category}
                   </span>
-                  {event.actual_amount !== null && (
+                  <span>
+                    Estimate: MWK {Number(event.estimated_budget).toLocaleString()}
+                  </span>
+                  {event.actual_expense !== null && (
                     <span>
-                      Actual: {event.currency_code}{' '}
-                      {Number(event.actual_amount).toLocaleString()}
+                      Actual: MWK {Number(event.actual_expense).toLocaleString()}
                     </span>
                   )}
                   {event.attendance_count !== null && (
@@ -334,7 +334,7 @@ async function EventsContent({
                     'No participants listed'}
                 </p>
 
-                {isAdmin && event.status === 'scheduled' && (
+                {isAdmin && event.status === 'upcoming' && (
                   <div className="grid gap-3 border-t border-gray-100 pt-3">
                     <form
                       action={updateCentreEvent}

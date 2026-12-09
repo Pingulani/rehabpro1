@@ -14,17 +14,23 @@ export const instant = false
 interface RequisitionRow {
   id: string
   title: string
-  request_type: string
-  purpose: string
+  requisition_type: string
+  justification: string | null
+  urgency: string
   quantity: number
-  estimated_cost: number
+  estimated_amount: number
   actual_cost: number | null
-  currency_code: string
   status: string
   reviewer_note: string | null
   supplier_name: string | null
+  fulfilled_at: string | null
+  requested_by: string
   created_at: string
-  requester: { full_name: string } | { full_name: string }[] | null
+}
+
+interface RequesterProfile {
+  id: string
+  full_name: string
 }
 
 const REQUEST_TYPES = [
@@ -80,7 +86,7 @@ async function RequisitionsContent({
   const { data, error } = await supabase
     .from('requisitions')
     .select(
-      'id, title, request_type, purpose, quantity, estimated_cost, actual_cost, currency_code, status, reviewer_note, supplier_name, created_at, requester:profiles!requisitions_requested_by_fkey(full_name)'
+      'id, title, requisition_type, justification, urgency, quantity, estimated_amount, actual_cost, status, reviewer_note, supplier_name, fulfilled_at, requested_by, created_at'
     )
     .eq('organization_id', profile.organization_id)
     .order('created_at', { ascending: false })
@@ -89,6 +95,22 @@ async function RequisitionsContent({
     throw new Error(`Could not load requisitions: ${error.message}`)
   }
   const requests = (data as RequisitionRow[] | null) || []
+  const requesterIds = Array.from(new Set(requests.map((request) => request.requested_by)))
+  let requesterData: RequesterProfile[] = []
+  if (requesterIds.length > 0) {
+    const { data: profiles, error: requesterError } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', requesterIds)
+
+    if (requesterError) {
+      throw new Error(`Could not load requisition requesters: ${requesterError.message}`)
+    }
+    requesterData = (profiles as RequesterProfile[] | null) || []
+  }
+  const requesterNames = new Map(
+    requesterData.map((requester) => [requester.id, requester.full_name])
+  )
   const isAdmin = profile.role === 'centre_admin'
 
   return (
@@ -152,15 +174,15 @@ async function RequisitionsContent({
                 <input
                   name="quantity"
                   type="number"
-                  min="0.01"
-                  step="0.01"
+                  min="1"
+                  step="1"
                   required
                   defaultValue="1"
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900"
                 />
               </label>
               <label className="block text-xs font-semibold text-gray-600">
-                Estimated cost *
+                Estimated amount (MWK) *
                 <input
                   name="estimatedCost"
                   type="number"
@@ -172,16 +194,6 @@ async function RequisitionsContent({
                 />
               </label>
             </div>
-            <label className="block text-xs font-semibold text-gray-600">
-              Currency
-              <select
-                name="currencyCode"
-                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
-              >
-                <option value="MWK">MWK</option>
-                <option value="USD">USD</option>
-              </select>
-            </label>
             <label className="block text-xs font-semibold text-gray-600">
               Purpose and justification *
               <textarea
@@ -214,9 +226,7 @@ async function RequisitionsContent({
             </div>
           ) : (
             requests.map((request) => {
-              const requester = Array.isArray(request.requester)
-                ? request.requester[0]
-                : request.requester
+              const status = request.fulfilled_at ? 'fulfilled' : request.status
               return (
                 <article
                   key={request.id}
@@ -228,25 +238,25 @@ async function RequisitionsContent({
                         {request.title}
                       </p>
                       <p className="mt-1 text-xs text-gray-500">
-                        {request.request_type} · Requested by{' '}
-                        {requester?.full_name || 'Centre staff'} ·{' '}
+                        {request.requisition_type} · Requested by{' '}
+                        {requesterNames.get(request.requested_by) || 'Centre staff'} ·{' '}
                         {new Date(request.created_at).toLocaleDateString()}
                       </p>
                     </div>
-                    <RequisitionStatus status={request.status} />
+                    <RequisitionStatus status={status} />
                   </div>
                   <p className="whitespace-pre-wrap text-sm text-gray-700">
-                    {request.purpose}
+                    {request.justification || request.requisition_type}
                   </p>
                   <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
                     <span>Quantity: {Number(request.quantity)}</span>
+                    <span>Urgency: {request.urgency}</span>
                     <span>
-                      Estimate: {request.currency_code}{' '}
-                      {Number(request.estimated_cost).toLocaleString()}
+                      Estimate: MWK {Number(request.estimated_amount).toLocaleString()}
                     </span>
                     {request.actual_cost !== null && (
                       <span>
-                        Actual: {request.currency_code}{' '}
+                        Actual: MWK{' '}
                         {Number(request.actual_cost).toLocaleString()}
                       </span>
                     )}
@@ -260,7 +270,7 @@ async function RequisitionsContent({
                     </p>
                   )}
 
-                  {isAdmin && request.status === 'pending' && (
+                  {isAdmin && status === 'pending' && (
                     <form
                       action={reviewRequisition}
                       className="flex flex-col gap-2 border-t border-gray-100 pt-3 sm:flex-row"
@@ -293,7 +303,7 @@ async function RequisitionsContent({
                     </form>
                   )}
 
-                  {isAdmin && request.status === 'approved' && (
+                  {isAdmin && status === 'approved' && (
                     <form
                       action={fulfillRequisition}
                       className="grid gap-2 border-t border-gray-100 pt-3 sm:grid-cols-[1fr_1fr_auto]"

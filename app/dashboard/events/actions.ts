@@ -43,31 +43,32 @@ export async function createCentreEvent(formData: FormData) {
   const title = (formData.get('title') as string)?.trim()
   const eventType = (formData.get('eventType') as string)?.trim()
   const description = (formData.get('description') as string)?.trim() || null
-  const startsAtRaw = (formData.get('startsAt') as string)?.trim()
-  const endsAtRaw = (formData.get('endsAt') as string)?.trim()
-  const venue = (formData.get('venue') as string)?.trim() || null
-  const coordinatorId =
-    (formData.get('coordinatorId') as string)?.trim() || profile.id
+  const eventDate = String(formData.get('eventDate') || '').trim()
+  const startTime = String(formData.get('startTime') || '').trim()
+  const location = String(formData.get('location') || '').trim() || null
+  const leadStaffId =
+    (formData.get('leadStaffId') as string)?.trim() || profile.id
+  const budgetCategory =
+    (formData.get('budgetCategory') as string)?.trim() ||
+    'Community Outreach & Events'
   const budgetAmount = Number(formData.get('budgetAmount') || 0)
-  const currencyCode = (formData.get('currencyCode') as string)?.trim()
-  const startsAt = new Date(startsAtRaw)
-  const endsAt = new Date(endsAtRaw)
+  const parsedEventDate = new Date(`${eventDate}T00:00:00Z`)
 
   if (
     !title ||
     title.length > 160 ||
     !EVENT_TYPES.includes(eventType) ||
     (description && description.length > 3000) ||
-    !startsAtRaw ||
-    !endsAtRaw ||
-    !Number.isFinite(startsAt.getTime()) ||
-    !Number.isFinite(endsAt.getTime()) ||
-    endsAt <= startsAt ||
-    (venue && venue.length > 200) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||
+    !Number.isFinite(parsedEventDate.getTime()) ||
+    parsedEventDate.toISOString().slice(0, 10) !== eventDate ||
+    !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
+    (location && location.length > 200) ||
+    !budgetCategory ||
+    budgetCategory.length > 120 ||
     !Number.isFinite(budgetAmount) ||
     budgetAmount < 0 ||
-    budgetAmount > 1_000_000_000 ||
-    !['MWK', 'USD'].includes(currencyCode)
+    budgetAmount > 1_000_000_000
   ) {
     redirect('/dashboard/events?error=Check+the+event+details+and+try+again')
   }
@@ -75,17 +76,17 @@ export async function createCentreEvent(formData: FormData) {
   const submittedParticipants = formData
     .getAll('participantIds')
     .filter((value): value is string => typeof value === 'string')
-  const { data: eventId, error } = await supabase.rpc('create_centre_event', {
+  const { data: eventId, error } = await supabase.rpc('create_legacy_centre_event', {
     p_title: title,
     p_event_type: eventType,
-    p_description: description,
-    p_starts_at: startsAt.toISOString(),
-    p_ends_at: endsAt.toISOString(),
-    p_venue: venue,
-    p_coordinator_id: coordinatorId,
-    p_budget_amount: budgetAmount,
-    p_currency_code: currencyCode,
+    p_event_date: eventDate,
+    p_start_time: startTime,
+    p_location: location,
+    p_lead_staff_id: leadStaffId,
+    p_budget_category: budgetCategory,
+    p_estimated_budget: budgetAmount,
     p_participant_ids: submittedParticipants,
+    p_description: description,
   })
 
   if (error || !eventId) {
@@ -137,13 +138,13 @@ export async function updateCentreEvent(formData: FormData) {
     .update({
       status,
       outcome_notes: outcomeNotes,
-      actual_amount: actualAmount,
+      actual_expense: actualAmount,
       attendance_count: attendanceCount,
       updated_at: new Date().toISOString(),
     })
     .eq('id', eventId)
     .eq('organization_id', profile.organization_id)
-    .eq('status', 'scheduled')
+    .eq('status', 'upcoming')
     .select('id')
     .maybeSingle()
 

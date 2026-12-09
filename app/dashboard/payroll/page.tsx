@@ -13,10 +13,15 @@ export const instant = false
 
 interface PayrollRun {
   id: string
+  pay_period: string
   period_start: string
   period_end: string
   status: string
-  currency_code: string
+  finalized_at: string | null
+  paid_at: string | null
+  total_gross: number
+  total_deductions: number
+  total_net: number
   created_at: string
 }
 
@@ -34,13 +39,15 @@ interface PayrollEntry {
     period_start: string
     period_end: string
     status: string
-    currency_code: string
+    finalized_at: string | null
+    paid_at: string | null
   } | {
     id: string
     period_start: string
     period_end: string
     status: string
-    currency_code: string
+    finalized_at: string | null
+    paid_at: string | null
   }[] | null
 }
 
@@ -61,6 +68,18 @@ function displayMonth(periodStart: string) {
     month: 'long',
     year: 'numeric',
   })
+}
+
+function payrollRunStatus(run: Pick<PayrollRun, 'status' | 'finalized_at' | 'paid_at'>) {
+  if (run.paid_at || run.status === 'paid') return 'paid'
+  if (
+    run.finalized_at ||
+    run.status === 'finalized' ||
+    run.status === 'approved'
+  ) {
+    return 'approved'
+  }
+  return run.status
 }
 
 function PayrollStatus({ status }: { status: string }) {
@@ -174,7 +193,7 @@ async function PayrollContent({
     const { data, error } = await supabase
       .from('payroll_entries')
       .select(
-        'id, payroll_run_id, staff_id, base_pay, allowances, deductions, net_pay, run:payroll_runs!inner(id, period_start, period_end, status, currency_code)'
+        'id, payroll_run_id, staff_id, base_pay, allowances, deductions, net_pay, run:payroll_runs!inner(id, period_start, period_end, status, finalized_at, paid_at)'
       )
       .eq('staff_id', user.id)
       .order('created_at', { ascending: false })
@@ -211,7 +230,7 @@ async function PayrollContent({
                   key={entry.id}
                   entry={entry}
                   periodStart={run.period_start}
-                  status={run.status}
+                  status={payrollRunStatus(run)}
                   staffName="Your payslip"
                 />
               )
@@ -234,7 +253,9 @@ async function PayrollContent({
       .order('full_name', { ascending: true }),
     supabase
       .from('payroll_runs')
-      .select('id, period_start, period_end, status, currency_code, created_at')
+      .select(
+        'id, pay_period, period_start, period_end, status, finalized_at, paid_at, total_gross, total_deductions, total_net, created_at'
+      )
       .eq('organization_id', profile.organization_id)
       .order('period_start', { ascending: false }),
   ])
@@ -266,9 +287,16 @@ async function PayrollContent({
   }
 
   const selectedRun = runs.find((run) => run.period_start === selectedStart)
+  const selectedRunStatus = selectedRun ? payrollRunStatus(selectedRun) : null
   const selectedEntries = selectedRun
     ? entries.filter((entry) => entry.payroll_run_id === selectedRun.id)
     : []
+  const isLegacyAggregate =
+    !!selectedRun &&
+    selectedEntries.length === 0 &&
+    (Number(selectedRun.total_gross) > 0 ||
+      Number(selectedRun.total_deductions) > 0 ||
+      Number(selectedRun.total_net) > 0)
   const selectedEntriesByStaff = new Map(
     selectedEntries.map((entry) => [entry.staff_id, entry])
   )
@@ -339,12 +367,18 @@ async function PayrollContent({
           <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
             No active staff profiles are available for payroll.
           </p>
-        ) : selectedRun && selectedRun.status !== 'draft' ? (
+        ) : selectedRun && selectedRunStatus !== 'draft' ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 p-4">
             <p className="text-sm text-blue-900">
-              This payroll run is {selectedRun.status} and can no longer be edited.
+              This payroll run is {selectedRunStatus} and can no longer be edited.
             </p>
-            <PayrollStatus status={selectedRun.status} />
+            <PayrollStatus status={selectedRunStatus || 'draft'} />
+          </div>
+        ) : isLegacyAggregate ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            This older payroll run contains only centre-level totals, not staff
+            line items. It is preserved as read-only so a new draft cannot
+            overwrite its historical totals.
           </div>
         ) : (
           <form action={saveMonthlyPayrollDraft} className="space-y-4">
@@ -428,7 +462,7 @@ async function PayrollContent({
           </form>
         )}
 
-        {selectedRun?.status === 'draft' && selectedEntries.length > 0 && (
+        {selectedRun && selectedRunStatus === 'draft' && selectedEntries.length > 0 && (
           <form action={transitionMonthlyPayroll} className="flex justify-end">
             <input type="hidden" name="payrollRunId" value={selectedRun.id} />
             <input type="hidden" name="targetStatus" value="approved" />
@@ -438,7 +472,7 @@ async function PayrollContent({
             </button>
           </form>
         )}
-        {selectedRun?.status === 'approved' && (
+        {selectedRun && selectedRunStatus === 'approved' && (
           <form action={transitionMonthlyPayroll} className="flex justify-end">
             <input type="hidden" name="payrollRunId" value={selectedRun.id} />
             <input type="hidden" name="targetStatus" value="paid" />
@@ -456,14 +490,14 @@ async function PayrollContent({
             <h2 className="text-lg font-bold text-gray-900">
               {displayMonth(selectedRun.period_start)} payslips
             </h2>
-            <PayrollStatus status={selectedRun.status} />
+            <PayrollStatus status={selectedRunStatus || selectedRun.status} />
           </div>
           {selectedEntries.map((entry) => (
             <Payslip
               key={entry.id}
               entry={entry}
               periodStart={selectedRun.period_start}
-              status={selectedRun.status}
+              status={selectedRunStatus || selectedRun.status}
               staffName={staffNameById.get(entry.staff_id) || 'Staff member'}
             />
           ))}
@@ -499,12 +533,17 @@ async function PayrollContent({
                       </h3>
                       <p className="text-xs text-gray-500">
                         {entryCountByRun.get(run.id) || 0} staff payslips · Total
-                        net pay {money(totalNet)}
+                        net pay{' '}
+                        {money(
+                          runEntries.length > 0
+                            ? totalNet
+                            : Number(run.total_net || 0)
+                        )}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <PayrollStatus status={run.status} />
+                    <PayrollStatus status={payrollRunStatus(run)} />
                     {run.period_start !== selectedStart && (
                       <a
                         href={`/dashboard/payroll?month=${run.period_start.slice(0, 7)}`}

@@ -20,21 +20,22 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The app expects the existing core tables and authentication profile setup in
 Supabase. Apply migrations to the same Supabase project in timestamp order. The
-clinical operations migration creates the
-progress-history, employee-record, requisition, and event tables, their access
-policies, and the transactional functions used for progress recording and leave
-approvals. The
+original clinical operations migration expects fresh requisition and event
+tables; do not rerun it against a project that already has those tables. The
 [`20261209150000_profile_settings.sql`](./supabase/migrations/20261209150000_profile_settings.sql)
 migration adds private per-user photo storage and narrowly scoped functions
 for updating personal profile fields. The
 [`20261209160000_monthly_payroll.sql`](./supabase/migrations/20261209160000_monthly_payroll.sql)
-migration adds the monthly MWK payroll register and staff-scoped payslip access.
+migration extends the existing payroll register and adds staff-level payslip
+records. The
+[`20261209170000_centre_operations_compat.sql`](./supabase/migrations/20261209170000_centre_operations_compat.sql)
+migration adds fulfilment fields to existing requisitions and event participant
+records while preserving the original operational tables.
 
 If the clinical operations migration stops because a requisitions or events
-table already exists, do not rerun it unchanged; resolve that schema mismatch
-first. The payroll migration can be applied independently once the core
-`organizations` and `profiles` tables exist; it adds new payroll tables without
-replacing existing requisition or event records.
+table already exists, do not rerun it unchanged. Apply the payroll and centre
+operations compatibility migrations instead; they extend existing tables and
+preserve existing records.
 
 The migrations assume the existing `organizations`, `profiles`, `iep_goals`,
 and `leave_requests` tables and their referenced columns are already present.

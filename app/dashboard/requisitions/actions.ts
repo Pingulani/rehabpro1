@@ -46,7 +46,6 @@ export async function createRequisition(formData: FormData) {
   const purpose = (formData.get('purpose') as string)?.trim()
   const quantity = Number(formData.get('quantity'))
   const estimatedCost = Number(formData.get('estimatedCost'))
-  const currencyCode = (formData.get('currencyCode') as string)?.trim()
 
   if (
     !title ||
@@ -54,12 +53,12 @@ export async function createRequisition(formData: FormData) {
     !purpose ||
     purpose.length > 2000 ||
     !REQUEST_TYPES.includes(requestType) ||
-    !Number.isFinite(quantity) ||
-    quantity <= 0 ||
+    !Number.isSafeInteger(quantity) ||
+    quantity < 1 ||
     quantity > 100000 ||
     !Number.isFinite(estimatedCost) ||
     estimatedCost < 0 ||
-    !['MWK', 'USD'].includes(currencyCode)
+    estimatedCost > 1_000_000_000
   ) {
     redirect('/dashboard/requisitions?error=Check+the+requisition+details+and+try+again')
   }
@@ -68,11 +67,10 @@ export async function createRequisition(formData: FormData) {
     organization_id: profile.organization_id,
     requested_by: profile.id,
     title,
-    request_type: requestType,
-    purpose,
+    requisition_type: requestType,
+    justification: purpose,
     quantity,
-    estimated_cost: estimatedCost,
-    currency_code: currencyCode,
+    estimated_amount: estimatedCost,
   })
 
   if (error) {
@@ -107,7 +105,6 @@ export async function reviewRequisition(formData: FormData) {
       reviewer_note: reviewerNote,
       reviewed_by: profile.id,
       reviewed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     })
     .eq('id', requisitionId)
     .eq('organization_id', profile.organization_id)
@@ -151,16 +148,16 @@ export async function fulfillRequisition(formData: FormData) {
   const { data, error } = await supabase
     .from('requisitions')
     .update({
-      status: 'fulfilled',
+      status: 'approved',
       supplier_name: supplierName,
       actual_cost: actualCost,
       fulfilled_by: profile.id,
       fulfilled_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     })
     .eq('id', requisitionId)
     .eq('organization_id', profile.organization_id)
     .eq('status', 'approved')
+    .is('fulfilled_at', null)
     .select('id')
     .maybeSingle()
 
