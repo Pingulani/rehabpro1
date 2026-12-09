@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { createAdminClient } from '../../../utils/supabase/admin'
 import { createClient } from '../../../utils/supabase/server'
 
 async function getActiveStaffContext() {
@@ -32,8 +33,8 @@ async function getCentreAdminContext() {
   return context
 }
 
-export async function inviteStaffMember(formData: FormData) {
-  const { supabase, user, profile } = await getCentreAdminContext()
+export async function createStaffAccount(formData: FormData) {
+  const { supabase, profile } = await getCentreAdminContext()
   const { data: organization, error: organizationError } = await supabase
     .from('organizations')
     .select('max_users, subscription_plan')
@@ -83,52 +84,108 @@ export async function inviteStaffMember(formData: FormData) {
     )
   }
 
-  const fullName = (formData.get('fullName') as string)?.trim()
-  const email = (formData.get('email') as string)?.trim().toLowerCase()
-  const role = (formData.get('role') as string)?.trim() || 'therapist'
+  const fullName = String(formData.get('fullName') ?? '').trim()
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
+  const role = String(formData.get('role') ?? '')
+  const temporaryPassword = String(formData.get('temporaryPassword') ?? '')
   const jobTitle =
-    (formData.get('jobTitle') as string)?.trim() || 'Rehabilitation Clinician'
+    String(formData.get('jobTitle') ?? '').trim() || 'Rehabilitation Clinician'
   const department =
-    (formData.get('department') as string)?.trim() || 'Clinical Services'
+    String(formData.get('department') ?? '').trim() || 'Clinical Services'
   const employmentType =
-    (formData.get('employmentType') as string)?.trim() || 'Full-Time'
-  const phone = (formData.get('phone') as string)?.trim() || null
+    String(formData.get('employmentType') ?? '').trim() || 'Full-Time'
+  const phone = String(formData.get('phone') ?? '').trim() || null
   const hireDate =
-    (formData.get('hireDate') as string)?.trim() ||
+    String(formData.get('hireDate') ?? '').trim() ||
     new Date().toISOString().split('T')[0]
 
   if (
-    !fullName ||
+    fullName.length < 2 ||
     fullName.length > 120 ||
     !email ||
     email.length > 254 ||
-    !['therapist', 'staff', 'centre_admin'].includes(role)
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !['therapist', 'finance', 'hr'].includes(role) ||
+    temporaryPassword.length < 12 ||
+    temporaryPassword.length > 128 ||
+    jobTitle.length > 120 ||
+    department.length > 120 ||
+    (phone && phone.length > 40) ||
+    !['Full-Time', 'Part-Time', 'Contract'].includes(employmentType) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(hireDate)
   ) {
-    redirect('/dashboard/staff?error=Full+name+and+email+are+required')
+    redirect('/dashboard/staff?error=Please+check+the+account+details')
   }
 
-  const { error } = await supabase.from('staff_invitations').insert({
-    organization_id: profile.organization_id,
-    email,
-    full_name: fullName,
-    role,
-    job_title: jobTitle,
-    department,
-    employment_type: employmentType,
-    phone,
-    hire_date: hireDate,
-    status: 'pending',
-    invited_by: user.id,
-  })
+  let admin
+  try {
+    admin = createAdminClient()
+  } catch (error) {
+    console.error('Unable to initialize the Supabase admin client:', error)
+    redirect(
+      '/dashboard/staff?error=Staff+account+creation+is+not+configured'
+    )
+  }
 
-  if (error) {
-    redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`)
+  const { data: authData, error: accountError } =
+    await admin.auth.admin.createUser({
+      email,
+      password: temporaryPassword,
+      email_confirm: true,
+      user_metadata: {
+        full_name: fullName,
+        organization_id: profile.organization_id,
+        role,
+        signup_type: 'staff_account',
+      },
+      app_metadata: { force_password_change: true },
+    })
+
+  if (accountError || !authData.user) {
+    const message = accountError?.message.toLowerCase().includes('already')
+      ? 'An account with this email already exists'
+      : accountError?.message || 'Unable to create the account'
+    console.error('Unable to create the staff Auth account:', accountError)
+    redirect(`/dashboard/staff?error=${encodeURIComponent(message)}`)
+  }
+
+  const { error: profileError } = await admin.from('profiles').upsert(
+    {
+      id: authData.user.id,
+      organization_id: profile.organization_id,
+      email,
+      full_name: fullName,
+      role,
+      status: 'active',
+      job_title: jobTitle,
+      department,
+      employment_type: employmentType,
+      phone,
+      hire_date: hireDate,
+    },
+    { onConflict: 'id' }
+  )
+
+  if (profileError) {
+    console.error('Unable to create the staff profile:', profileError)
+    const { error: cleanupError } = await admin.auth.admin.deleteUser(
+      authData.user.id
+    )
+    if (cleanupError) {
+      console.error(
+        'Unable to remove the Auth account after profile creation failed:',
+        cleanupError
+      )
+    }
+    redirect(
+      '/dashboard/staff?error=The+account+could+not+be+linked+to+your+centre'
+    )
   }
 
   revalidatePath('/dashboard/staff')
   redirect(
     `/dashboard/staff?success=${encodeURIComponent(
-      `Onboarding profile created for ${fullName}. They can now sign up at /login using ${email}.`
+      `${fullName}'s ${role.replace('_', ' ')} account is ready. Share the temporary password securely; they must change it at first sign-in.`
     )}`
   )
 }

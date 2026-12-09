@@ -25,6 +25,21 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  const isPasswordSetupPage = request.nextUrl.pathname === '/setup-password'
+  if (user?.app_metadata.force_password_change === true && !isPasswordSetupPage) {
+    const setupUrl = request.nextUrl.clone()
+    setupUrl.pathname = '/setup-password'
+    setupUrl.search = ''
+    return NextResponse.redirect(setupUrl)
+  }
+
+  if (user && user.app_metadata.force_password_change !== true && isPasswordSetupPage) {
+    const dashboardUrl = request.nextUrl.clone()
+    dashboardUrl.pathname = '/dashboard'
+    dashboardUrl.search = ''
+    return NextResponse.redirect(dashboardUrl)
+  }
+
   if (
     user &&
     (request.nextUrl.pathname === '/dashboard' ||

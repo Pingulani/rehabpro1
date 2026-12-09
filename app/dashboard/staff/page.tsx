@@ -19,7 +19,7 @@ import { createClient } from '../../../utils/supabase/server'
 import {
   addStaffCertification,
   completeActivityLog,
-  inviteStaffMember,
+  createStaffAccount,
   logStaffActivity,
   offboardStaffMember,
   reactivateStaffMember,
@@ -239,23 +239,23 @@ async function StaffDirectoryContent({
 
       {/* Section 1: Staff Directory & Onboarding */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Onboard New Staff Member (Centre Admin) */}
+        {/* Left: Create Staff Account (Centre Admin) */}
         <div className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
           <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-teal-600" />
-            Onboard New Staff Member
+            Create Staff Account
           </h2>
           <p className="text-xs text-gray-500 mt-0.5 mb-4">
-            Pre-provision a staff profile. When they register on /login with
-            this email, they join your centre automatically.
+            Create a centre account with a temporary password. Share it
+            securely; the staff member must choose a new password at first sign-in.
           </p>
 
           {!isAdmin ? (
             <div className="p-4 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-600">
-              Only Centre Admins can onboard or offboard staff accounts.
+              Only Centre Admins can create or offboard staff accounts.
             </div>
           ) : (
-            <form action={inviteStaffMember} className="space-y-3.5">
+            <form action={createStaffAccount} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
                   Full Name *
@@ -293,8 +293,8 @@ async function StaffDirectoryContent({
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
                     <option value="therapist">Therapist</option>
-                    <option value="staff">Operations Staff</option>
-                    <option value="centre_admin">Centre Admin</option>
+                    <option value="finance">Finance</option>
+                    <option value="hr">HR</option>
                   </select>
                 </div>
 
@@ -312,6 +312,22 @@ async function StaffDirectoryContent({
                     <option value="Contract">Contract</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
+                  Temporary Password *
+                </label>
+                <input
+                  name="temporaryPassword"
+                  type="password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  placeholder="At least 12 characters"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -370,7 +386,7 @@ async function StaffDirectoryContent({
                 type="submit"
                 className="w-full py-2.5 px-4 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition cursor-pointer"
               >
-                Create Onboarding Invite
+                Create Staff Account
               </button>
             </form>
           )}

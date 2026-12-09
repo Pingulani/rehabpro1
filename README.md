@@ -8,7 +8,9 @@ approvals, and centre event planning.
 ## Local development
 
 Install dependencies and configure `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` in your local environment. Then run:
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` in your local environment. Centre-admin
+provisioning also requires `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret.
+Never prefix this key with `NEXT_PUBLIC_` or expose it to browser code. Then run:
 
 ```bash
 npm run dev
@@ -30,7 +32,15 @@ migration extends the existing payroll register and adds staff-level payslip
 records. The
 [`20261209170000_centre_operations_compat.sql`](./supabase/migrations/20261209170000_centre_operations_compat.sql)
 migration adds fulfilment fields to existing requisitions and event participant
-records while preserving the original operational tables.
+records while preserving the original operational tables. The
+[`20261209180000_staff_role_account_setup.sql`](./supabase/migrations/20261209180000_staff_role_account_setup.sql)
+migration adds Finance and HR profile roles.
+
+Centre Administrators can create Finance, HR, and Therapist accounts from the
+staff directory. They set a temporary password, which the new staff member must
+replace on first sign-in. Account provisioning uses the server-only
+`SUPABASE_SERVICE_ROLE_KEY`; configure it in local and deployed server
+environments before using this feature.
 
 If the clinical operations migration stops because a requisitions or events
 table already exists, do not rerun it unchanged. Apply the payroll and centre
