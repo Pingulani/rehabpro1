@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
+import { PasswordInput } from '../../../components/PasswordInput'
 import { createClient } from '../../../utils/supabase/server'
 import {
   changePassword,
@@ -53,7 +54,7 @@ const PROFILE_MESSAGES: Record<string, { type: 'success' | 'error'; text: string
   },
   'invalid-new-password': {
     type: 'error',
-    text: 'Your new password must be between 8 and 128 characters.',
+    text: 'Your new password must be between 6 and 128 characters.',
   },
   'passwords-do-not-match': {
     type: 'error',
@@ -266,38 +267,38 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             </div>
 
             <form action={changePassword} className="profile-form">
-              <label className="profile-field">
-                <span>Current password</span>
-                <input
+              <div className="profile-field">
+                <label htmlFor="current-password">Current password</label>
+                <PasswordInput
+                  id="current-password"
                   name="currentPassword"
-                  type="password"
                   autoComplete="current-password"
                   required
                 />
-              </label>
+              </div>
               <div className="profile-form-grid">
-                <label className="profile-field">
-                  <span>New password</span>
-                  <input
+                <div className="profile-field">
+                  <label htmlFor="new-password">New password</label>
+                  <PasswordInput
+                    id="new-password"
                     name="newPassword"
-                    type="password"
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={6}
                     maxLength={128}
                     required
                   />
-                </label>
-                <label className="profile-field">
-                  <span>Confirm new password</span>
-                  <input
+                </div>
+                <div className="profile-field">
+                  <label htmlFor="confirm-new-password">Confirm new password</label>
+                  <PasswordInput
+                    id="confirm-new-password"
                     name="confirmPassword"
-                    type="password"
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={6}
                     maxLength={128}
                     required
                   />
-                </label>
+                </div>
               </div>
               <div className="profile-form-actions">
                 <button className="profile-secondary-button" type="submit">

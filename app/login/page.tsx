@@ -9,8 +9,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
-  Eye,
-  EyeOff,
   HeartHandshake,
   LockKeyhole,
   Mail,
@@ -18,6 +16,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { login, signupNewCentre } from './actions'
+import { PasswordInput } from '../../components/PasswordInput'
 
 type PlanTier = 'basic' | 'professional' | 'enterprise'
 
@@ -60,7 +59,6 @@ function LoginFormInner({
 }) {
   const [isRegistering, setIsRegistering] = useState(initialRegister)
   const [selectedPlan, setSelectedPlan] = useState<PlanTier>(initialPlan)
-  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <main className="auth-page">
@@ -246,38 +244,49 @@ function LoginFormInner({
 
             <div className="auth-field">
               <label htmlFor="password">Password</label>
-              <div className="auth-input-wrap">
-                <LockKeyhole aria-hidden="true" className="auth-input-icon" />
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  minLength={6}
-                  required
-                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
-                  placeholder="At least 6 characters"
-                  className="auth-input auth-password-input"
-                />
-                <button
-                  type="button"
-                  className="auth-password-toggle"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((visible) => !visible)}
-                >
-                  {showPassword ? (
-                    <EyeOff aria-hidden="true" className="h-4 w-4" />
-                  ) : (
-                    <Eye aria-hidden="true" className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                leadingIcon={
+                  <LockKeyhole aria-hidden="true" className="auth-input-icon" />
+                }
+                minLength={6}
+                required
+                autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                placeholder="At least 6 characters"
+                className="auth-input auth-password-input"
+                wrapperClassName="auth-input-wrap"
+                toggleClassName="auth-password-toggle"
+              />
               <span className="auth-field-hint">
                 {isRegistering
                   ? 'Use at least 6 characters.'
                   : 'Use the password linked to your account.'}
               </span>
             </div>
+
+            {isRegistering && (
+              <div className="auth-field">
+                <label htmlFor="confirmPassword">Confirm password</label>
+                <PasswordInput
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  leadingIcon={
+                    <LockKeyhole
+                      aria-hidden="true"
+                      className="auth-input-icon"
+                    />
+                  }
+                  minLength={6}
+                  required
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  className="auth-input auth-password-input"
+                  wrapperClassName="auth-input-wrap"
+                  toggleClassName="auth-password-toggle"
+                />
+              </div>
+            )}
 
             <SubmitButton isRegistering={isRegistering} />
           </form>

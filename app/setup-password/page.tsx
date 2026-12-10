@@ -6,11 +6,12 @@ import {
   signOutFromPasswordSetup,
 } from './actions'
 import { createClient } from '../../utils/supabase/server'
+import { PasswordInput } from '../../components/PasswordInput'
 
 export const instant = false
 
 const ERROR_MESSAGES: Record<string, string> = {
-  'invalid-password': 'Choose a password between 12 and 128 characters.',
+  'invalid-password': 'Choose a password between 6 and 128 characters.',
   'password-mismatch': 'The passwords do not match.',
   'password-update-failed':
     'We could not finish setting your password. Please try again.',
@@ -69,33 +70,33 @@ export default async function SetupPasswordPage({
         )}
 
         <form action={setInitialPassword} className="mt-6 grid gap-4">
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            New password
-            <input
-              type="password"
+          <div className="grid gap-1.5 text-sm font-medium text-slate-700">
+            <label htmlFor="new-password">New password</label>
+            <PasswordInput
+              id="new-password"
               name="password"
               required
-              minLength={12}
+              minLength={6}
               maxLength={128}
               autoComplete="new-password"
-              className="min-h-11 rounded-lg border border-slate-300 px-3 text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+              className="min-h-11 w-full rounded-lg border border-slate-300 px-3 pr-12 text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
             />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Confirm new password
-            <input
-              type="password"
+          </div>
+          <div className="grid gap-1.5 text-sm font-medium text-slate-700">
+            <label htmlFor="confirm-new-password">Confirm new password</label>
+            <PasswordInput
+              id="confirm-new-password"
               name="confirmation"
               required
-              minLength={12}
+              minLength={6}
               maxLength={128}
               autoComplete="new-password"
-              className="min-h-11 rounded-lg border border-slate-300 px-3 text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+              className="min-h-11 w-full rounded-lg border border-slate-300 px-3 pr-12 text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
             />
-          </label>
+          </div>
           <p className="flex items-start gap-2 text-xs leading-5 text-slate-500">
             <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-            Use at least 12 characters and do not share your password.
+            Use at least 6 characters and do not share your password.
           </p>
           <button
             type="submit"

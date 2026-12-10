@@ -8,7 +8,7 @@ export async function login(formData: FormData) {
   const supabase = await createClient()
 
   const email = formData.get('email') as string
-  const password = formData.get('password') as string
+  const password = String(formData.get('password') ?? '')
 
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -31,10 +31,23 @@ export async function signupNewCentre(formData: FormData) {
   const supabase = await createClient()
 
   const email = formData.get('email') as string
-  const password = formData.get('password') as string
+  const password = String(formData.get('password') ?? '')
   const fullName = formData.get('fullName') as string
   const centreName = formData.get('centreName') as string
   const rawPlan = (formData.get('plan') as string) || 'basic'
+  const confirmation = String(formData.get('confirmPassword') ?? '')
+
+  if (password.length < 6 || password.length > 128) {
+    redirect(
+      `/login?mode=register&error=${encodeURIComponent('Password must be between 6 and 128 characters.')}`
+    )
+  }
+
+  if (password !== confirmation) {
+    redirect(
+      `/login?mode=register&error=${encodeURIComponent('The passwords do not match.')}`
+    )
+  }
 
   const validPlans = ['basic', 'professional', 'enterprise'] as const
   const plan = validPlans.includes(rawPlan as (typeof validPlans)[number])

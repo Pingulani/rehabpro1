@@ -748,6 +748,7 @@ h6 {
 }
 
 .profile-field > input,
+.profile-field > .password-field-wrap > input,
 .profile-input-with-icon > input {
   width: 100%;
   min-width: 0;
@@ -762,6 +763,7 @@ h6 {
 }
 
 .profile-field > input:focus,
+.profile-field > .password-field-wrap > input:focus,
 .profile-input-with-icon > input:focus {
   border-color: var(--primary);
   outline: 2px solid rgb(15 118 110 / 18%);
@@ -2020,6 +2022,42 @@ h6 {
 
 .auth-input-wrap {
   position: relative;
+}
+
+.password-field-wrap {
+  position: relative;
+}
+
+.password-field-wrap > input {
+  width: 100%;
+  min-width: 0;
+  padding-right: 3rem;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--secondary);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-visibility-toggle:hover {
+  background: #f0fdfa;
+  color: var(--primary);
+}
+
+.password-visibility-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }
 
 .auth-input-icon {

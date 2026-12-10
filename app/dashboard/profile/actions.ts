@@ -94,7 +94,7 @@ export async function changePassword(formData: FormData) {
     redirectToProfile('error=password-change-unavailable')
   }
 
-  if (newPassword.length < 8 || newPassword.length > 128) {
+  if (newPassword.length < 6 || newPassword.length > 128) {
     redirectToProfile('error=invalid-new-password')
   }
 

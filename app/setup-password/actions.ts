@@ -23,7 +23,7 @@ export async function setInitialPassword(formData: FormData) {
   const password = String(formData.get('password') ?? '')
   const confirmation = String(formData.get('confirmation') ?? '')
 
-  if (password.length < 12 || password.length > 128) {
+  if (password.length < 6 || password.length > 128) {
     redirect('/setup-password?error=invalid-password')
   }
 

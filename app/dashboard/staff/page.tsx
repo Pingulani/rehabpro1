@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { createClient } from '../../../utils/supabase/server'
+import { PasswordInput } from '../../../components/PasswordInput'
 import {
   addStaffCertification,
   completeActivityLog,
@@ -315,17 +316,20 @@ async function StaffDirectoryContent({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
+                <label
+                  htmlFor="temporaryPassword"
+                  className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1"
+                >
                   Temporary Password *
                 </label>
-                <input
+                <PasswordInput
+                  id="temporaryPassword"
                   name="temporaryPassword"
-                  type="password"
                   required
-                  minLength={12}
+                  minLength={6}
                   maxLength={128}
                   autoComplete="new-password"
-                  placeholder="At least 12 characters"
+                  placeholder="At least 6 characters"
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
