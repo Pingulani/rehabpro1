@@ -50,11 +50,13 @@ begin
     returning id into new_org_id;
 
     insert into public.profiles (
-      id, organization_id, full_name, role, status, job_title, department, hire_date
+      id, organization_id, email, full_name, role, status, job_title,
+      department, hire_date
     )
     values (
       new.id,
       new_org_id,
+      new.email,
       coalesce(nullif(new.raw_user_meta_data->>'full_name', ''), new.email),
       'centre_admin',
       'active',
@@ -76,12 +78,13 @@ begin
 
   if found then
     insert into public.profiles (
-      id, organization_id, full_name, role, status, job_title, department,
-      employment_type, phone, hire_date
+      id, organization_id, email, full_name, role, status, job_title,
+      department, employment_type, phone, hire_date
     )
     values (
       new.id,
       v_invite.organization_id,
+      new.email,
       coalesce(nullif(new.raw_user_meta_data->>'full_name', ''), v_invite.full_name),
       v_invite.role,
       'active',
