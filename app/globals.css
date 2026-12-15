@@ -141,7 +141,7 @@ h6 {
   height: 100dvh;
   overflow: hidden;
   padding: 1.25rem;
-  background: var(--background);
+  background: #f0fdfa;
 }
 
 .dashboard-shell {
