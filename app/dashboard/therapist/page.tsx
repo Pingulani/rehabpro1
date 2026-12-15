@@ -1,7 +1,8 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import { ClipboardCheck, HeartPulse, Stethoscope, FileText, UserPlus } from 'lucide-react'
+import { HeartPulse, Stethoscope, FileText, UserPlus } from 'lucide-react'
 import { createClient } from '../../../utils/supabase/server'
 import {
   createTherapistReport,
@@ -15,10 +16,16 @@ export const instant = false
 async function TherapistContent({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ error?: string; success?: string; clientId?: string }>
+  searchParamsPromise: Promise<{ error?: string; success?: string; clientId?: string; tab?: string }>
 }) {
   await connection()
   const params = await searchParamsPromise
+  const activeTab =
+    params.tab === 'checks' ||
+    params.tab === 'diagnoses' ||
+    params.tab === 'reports'
+      ? params.tab
+      : 'patients'
   const supabase = await createClient()
   const {
     data: { user },
@@ -107,7 +114,38 @@ async function TherapistContent({
         </div>
       )}
 
+      <nav
+        aria-label="Therapist workspace sections"
+        className="flex flex-wrap gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-sm"
+      >
+        {[
+          { id: 'patients', label: 'Patients', icon: UserPlus },
+          { id: 'checks', label: 'Patient Checks', icon: HeartPulse },
+          { id: 'diagnoses', label: 'Diagnoses', icon: Stethoscope },
+          { id: 'reports', label: 'Reports', icon: FileText },
+        ].map((tab) => {
+          const Icon = tab.icon
+          const selected = activeTab === tab.id
+          return (
+            <Link
+              key={tab.id}
+              href={`/dashboard/therapist?tab=${tab.id}`}
+              aria-current={selected ? 'page' : undefined}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                selected
+                  ? 'bg-teal-600 text-white'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {tab.label}
+            </Link>
+          )
+        })}
+      </nav>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        {activeTab === 'patients' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <UserPlus className="h-5 w-5 text-teal-600" /> Register patient
@@ -138,7 +176,9 @@ async function TherapistContent({
             </button>
           </form>
         </section>
+        )}
 
+        {activeTab === 'checks' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <HeartPulse className="h-5 w-5 text-teal-600" /> Patient check
@@ -174,7 +214,9 @@ async function TherapistContent({
             </form>
           )}
         </section>
+        )}
 
+        {activeTab === 'diagnoses' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <Stethoscope className="h-5 w-5 text-teal-600" /> Record diagnosis
@@ -212,7 +254,9 @@ async function TherapistContent({
             </form>
           )}
         </section>
+        )}
 
+        {activeTab === 'reports' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <FileText className="h-5 w-5 text-teal-600" /> Clinical report
@@ -257,39 +301,79 @@ async function TherapistContent({
             </form>
           )}
         </section>
+        )}
       </div>
 
+      {activeTab === 'patients' && (
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="flex items-center gap-2 font-bold text-gray-900">
-          <ClipboardCheck className="h-5 w-5 text-teal-600" /> Recent clinical activity
-        </h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-            <p className="text-xs font-semibold uppercase text-gray-500">Latest checks</p>
-            {checkups.slice(0, 5).map((checkup) => (
-              <p key={checkup.id} className="mt-2 text-sm text-gray-800">
-                {clientMap.get(checkup.client_id)?.full_name || 'Patient'} · {checkup.check_date}
-              </p>
-            ))}
-          </div>
-          <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-            <p className="text-xs font-semibold uppercase text-gray-500">Latest diagnoses</p>
-            {diagnoses.slice(0, 5).map((diagnosis) => (
-              <p key={diagnosis.id} className="mt-2 text-sm text-gray-800">
-                {diagnosis.diagnosis} · {diagnosis.diagnosis_type}
-              </p>
-            ))}
-          </div>
-          <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-            <p className="text-xs font-semibold uppercase text-gray-500">Recent reports</p>
-            {reports.slice(0, 5).map((report) => (
-              <p key={report.id} className="mt-2 text-sm text-gray-800">
-                {report.title} · <span className="capitalize">{report.status}</span>
-              </p>
-            ))}
-          </div>
+        <h2 className="font-bold text-gray-900">Registered patients</h2>
+        <div className="mt-3 divide-y divide-gray-100">
+          {clients.length === 0 ? (
+            <p className="py-3 text-sm text-gray-500">No patients registered yet.</p>
+          ) : clients.map((client) => (
+            <div key={client.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-gray-900">{client.full_name}</p>
+                <p className="text-xs text-gray-500">{client.client_code} · {client.therapy_category}</p>
+              </div>
+              <p className="text-xs text-gray-600">{client.primary_diagnosis || 'No diagnosis recorded'}</p>
+            </div>
+          ))}
         </div>
       </section>
+      )}
+
+      {activeTab === 'checks' && (
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="font-bold text-gray-900">Recent patient checks</h2>
+        <div className="mt-3 divide-y divide-gray-100">
+          {checkups.length === 0 ? (
+            <p className="py-3 text-sm text-gray-500">No patient checks recorded.</p>
+          ) : checkups.map((checkup) => (
+            <div key={checkup.id} className="py-3">
+              <p className="text-sm font-semibold text-gray-900">{clientMap.get(checkup.client_id)?.full_name || 'Patient'} · {checkup.check_date}</p>
+              <p className="mt-1 text-sm text-gray-600">{checkup.assessment_summary || 'No assessment summary'}{checkup.pain_level !== null ? ` · Pain: ${checkup.pain_level}/10` : ''}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      )}
+
+      {activeTab === 'diagnoses' && (
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="font-bold text-gray-900">Recent diagnoses</h2>
+        <div className="mt-3 divide-y divide-gray-100">
+          {diagnoses.length === 0 ? (
+            <p className="py-3 text-sm text-gray-500">No diagnoses recorded.</p>
+          ) : diagnoses.map((diagnosis) => (
+            <div key={diagnosis.id} className="py-3">
+              <p className="text-sm font-semibold text-gray-900">{diagnosis.diagnosis}</p>
+              <p className="mt-1 text-xs text-gray-500">{clientMap.get(diagnosis.client_id)?.full_name || 'Patient'} · {diagnosis.diagnosis_date} · {diagnosis.diagnosis_type}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      )}
+
+      {activeTab === 'reports' && (
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="font-bold text-gray-900">Recent clinical reports</h2>
+        <div className="mt-3 divide-y divide-gray-100">
+          {reports.length === 0 ? (
+            <p className="py-3 text-sm text-gray-500">No reports prepared.</p>
+          ) : reports.map((report) => (
+            <div key={report.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-gray-900">{report.title}</p>
+                <p className="text-xs text-gray-500">{clientMap.get(report.client_id)?.full_name || 'Patient'} · {report.report_type} · {report.report_date}</p>
+              </div>
+              <span className="text-xs font-medium capitalize text-gray-600">{report.status}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      )}
+
     </div>
   )
 }
@@ -297,7 +381,7 @@ async function TherapistContent({
 export default function TherapistPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; success?: string; clientId?: string }>
+  searchParams: Promise<{ error?: string; success?: string; clientId?: string; tab?: string }>
 }) {
   return (
     <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">Loading therapist workspace...</div>}>

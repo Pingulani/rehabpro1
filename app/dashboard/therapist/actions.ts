@@ -54,7 +54,7 @@ export async function registerTherapistPatient(formData: FormData) {
     (guardianEmail && guardianEmail.length > 254) ||
     (clinicalSummary && clinicalSummary.length > 5000)
   ) {
-    redirect('/dashboard/therapist?error=Check+the+patient+details+and+try+again')
+    redirect('/dashboard/therapist?tab=patients&error=Check+the+patient+details+and+try+again')
   }
 
   const clientCode = `CL-${Math.floor(100000 + Math.random() * 900000)}`
@@ -80,13 +80,13 @@ export async function registerTherapistPatient(formData: FormData) {
 
   if (error || !data) {
     redirect(
-      `/dashboard/therapist?error=${encodeURIComponent(error?.message || 'Unable to register patient')}`
+      `/dashboard/therapist?tab=patients&error=${encodeURIComponent(error?.message || 'Unable to register patient')}`
     )
   }
 
   revalidatePath('/dashboard/therapist')
   revalidatePath('/dashboard/clients')
-  redirect(`/dashboard/therapist?success=Patient+registered&clientId=${data.id}`)
+  redirect(`/dashboard/therapist?tab=patients&success=Patient+registered&clientId=${data.id}`)
 }
 
 export async function recordTherapistCheckup(formData: FormData) {
@@ -114,7 +114,7 @@ export async function recordTherapistCheckup(formData: FormData) {
     (painLevel !== null &&
       (!Number.isInteger(painLevel) || painLevel < 0 || painLevel > 10))
   ) {
-    redirect('/dashboard/therapist?error=Enter+valid+patient+check+details')
+    redirect('/dashboard/therapist?tab=checks&error=Enter+valid+patient+check+details')
   }
 
   const { data: client } = await supabase
@@ -123,7 +123,7 @@ export async function recordTherapistCheckup(formData: FormData) {
     .eq('id', clientId)
     .eq('organization_id', profile.organization_id)
     .maybeSingle()
-  if (!client) redirect('/dashboard/therapist?error=Patient+not+found+in+your+centre')
+  if (!client) redirect('/dashboard/therapist?tab=checks&error=Patient+not+found+in+your+centre')
 
   if (sessionId) {
     const { data: session } = await supabase
@@ -133,7 +133,7 @@ export async function recordTherapistCheckup(formData: FormData) {
       .eq('organization_id', profile.organization_id)
       .eq('client_id', clientId)
       .maybeSingle()
-    if (!session) redirect('/dashboard/therapist?error=Invalid+session+for+this+patient')
+    if (!session) redirect('/dashboard/therapist?tab=checks&error=Invalid+session+for+this+patient')
   }
 
   const { error } = await supabase.from('therapist_checkups').insert({
@@ -151,12 +151,12 @@ export async function recordTherapistCheckup(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/dashboard/therapist?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/therapist?tab=checks&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/therapist')
   revalidatePath('/dashboard/clients')
-  redirect('/dashboard/therapist?success=Patient+check+recorded')
+  redirect('/dashboard/therapist?tab=checks&success=Patient+check+recorded')
 }
 
 export async function recordTherapistDiagnosis(formData: FormData) {
@@ -181,7 +181,7 @@ export async function recordTherapistDiagnosis(formData: FormData) {
     diagnosis.length > 500 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(diagnosisDate)
   ) {
-    redirect('/dashboard/therapist?error=Enter+valid+diagnosis+details')
+    redirect('/dashboard/therapist?tab=diagnoses&error=Enter+valid+diagnosis+details')
   }
 
   const { data: client } = await supabase
@@ -190,7 +190,7 @@ export async function recordTherapistDiagnosis(formData: FormData) {
     .eq('id', clientId)
     .eq('organization_id', profile.organization_id)
     .maybeSingle()
-  if (!client) redirect('/dashboard/therapist?error=Patient+not+found+in+your+centre')
+  if (!client) redirect('/dashboard/therapist?tab=diagnoses&error=Patient+not+found+in+your+centre')
 
   if (checkupId) {
     const { data: checkup } = await supabase
@@ -200,7 +200,7 @@ export async function recordTherapistDiagnosis(formData: FormData) {
       .eq('organization_id', profile.organization_id)
       .eq('client_id', clientId)
       .maybeSingle()
-    if (!checkup) redirect('/dashboard/therapist?error=Invalid+check+for+this+patient')
+    if (!checkup) redirect('/dashboard/therapist?tab=diagnoses&error=Invalid+check+for+this+patient')
   }
 
   const { error } = await supabase.from('therapist_diagnoses').insert({
@@ -216,12 +216,12 @@ export async function recordTherapistDiagnosis(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/dashboard/therapist?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/therapist?tab=diagnoses&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/therapist')
   revalidatePath('/dashboard/clients')
-  redirect('/dashboard/therapist?success=Diagnosis+recorded')
+  redirect('/dashboard/therapist?tab=diagnoses&success=Diagnosis+recorded')
 }
 
 export async function createTherapistReport(formData: FormData) {
@@ -249,7 +249,7 @@ export async function createTherapistReport(formData: FormData) {
     !['draft', 'final'].includes(status) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)
   ) {
-    redirect('/dashboard/therapist?error=Enter+valid+report+details')
+    redirect('/dashboard/therapist?tab=reports&error=Enter+valid+report+details')
   }
 
   const { data: client } = await supabase
@@ -258,7 +258,7 @@ export async function createTherapistReport(formData: FormData) {
     .eq('id', clientId)
     .eq('organization_id', profile.organization_id)
     .maybeSingle()
-  if (!client) redirect('/dashboard/therapist?error=Patient+not+found+in+your+centre')
+  if (!client) redirect('/dashboard/therapist?tab=reports&error=Patient+not+found+in+your+centre')
 
   if (diagnosisId) {
     const { data: diagnosis } = await supabase
@@ -268,7 +268,7 @@ export async function createTherapistReport(formData: FormData) {
       .eq('organization_id', profile.organization_id)
       .eq('client_id', clientId)
       .maybeSingle()
-    if (!diagnosis) redirect('/dashboard/therapist?error=Invalid+diagnosis+for+this+patient')
+    if (!diagnosis) redirect('/dashboard/therapist?tab=reports&error=Invalid+diagnosis+for+this+patient')
   }
 
   const { error } = await supabase.from('therapist_reports').insert({
@@ -287,9 +287,9 @@ export async function createTherapistReport(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/dashboard/therapist?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/therapist?tab=reports&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/therapist')
-  redirect('/dashboard/therapist?success=Clinical+report+saved')
+  redirect('/dashboard/therapist?tab=reports&success=Clinical+report+saved')
 }
