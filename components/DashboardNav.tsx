@@ -74,7 +74,12 @@ export function DashboardNav({ role }: { role: DashboardRole | null }) {
         exact: false,
       }]
     : []
-  const navItems = [...therapistItem, ...receptionItem, ...NAV_ITEMS]
+  const roleNavItems = NAV_ITEMS.filter(
+    (item) =>
+      role !== 'therapist' ||
+      !['/dashboard/schedule', '/dashboard/staff'].includes(item.href)
+  )
+  const navItems = [...therapistItem, ...receptionItem, ...roleNavItems]
 
   return (
     <nav className="dashboard-sidebar-nav flex-1 px-3 py-4 space-y-1">
