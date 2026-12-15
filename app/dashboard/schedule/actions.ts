@@ -17,12 +17,16 @@ export async function createTherapySession(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('organization_id')
+    .select('organization_id, role, status')
     .eq('id', user.id)
     .single()
 
-  if (!profile?.organization_id) {
-    redirect('/dashboard/schedule?error=No+organization+linked+to+your+account')
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    profile.role !== 'receptionist'
+  ) {
+    redirect('/dashboard/schedule?error=Only+active+receptionists+can+create+bookings')
   }
 
   const clientId = (formData.get('clientId') as string)?.trim()
@@ -73,15 +77,40 @@ export async function createTherapySession(formData: FormData) {
 
 export async function updateSessionStatus(formData: FormData) {
   const supabase = await createClient()
-  const sessionId = formData.get('sessionId') as string
-  const status = formData.get('status') as string
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
 
-  if (!sessionId || !status) return
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
 
-  await supabase
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    profile.role !== 'receptionist'
+  ) {
+    redirect('/dashboard/schedule?error=Only+active+receptionists+can+update+bookings')
+  }
+
+  const sessionId = String(formData.get('sessionId') || '').trim()
+  const status = String(formData.get('status') || '').trim()
+  if (!sessionId || !['scheduled', 'completed', 'cancelled', 'no_show'].includes(status)) {
+    redirect('/dashboard/schedule?error=Invalid+booking+status')
+  }
+
+  const { error } = await supabase
     .from('therapy_sessions')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', sessionId)
+    .eq('organization_id', profile.organization_id)
+
+  if (error) {
+    redirect(`/dashboard/schedule?error=${encodeURIComponent(error.message)}`)
+  }
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/schedule')

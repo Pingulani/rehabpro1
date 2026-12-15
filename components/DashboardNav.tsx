@@ -76,8 +76,9 @@ export function DashboardNav({ role }: { role: DashboardRole | null }) {
     : []
   const roleNavItems = NAV_ITEMS.filter(
     (item) =>
-      role !== 'therapist' ||
-      !['/dashboard/schedule', '/dashboard/staff'].includes(item.href)
+      (item.href !== '/dashboard/schedule' ||
+        canAccessSection(role, 'schedule')) &&
+      (role !== 'therapist' || item.href !== '/dashboard/staff')
   )
   const navItems = [
     roleNavItems[0],

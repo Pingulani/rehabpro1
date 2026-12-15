@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react'
 import { createClient } from '../../../utils/supabase/server'
-import { createTherapySession, updateSessionStatus } from './actions'
+import { createTherapySession } from './actions'
 
 export const instant = false
 
@@ -104,6 +104,21 @@ async function ScheduleContent({
     redirect('/login')
   }
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('organization_id, role, status')
+    .eq('id', user.id)
+    .single()
+
+  if (
+    !profile?.organization_id ||
+    profile.status !== 'active' ||
+    !['centre_admin', 'receptionist'].includes(profile.role)
+  ) {
+    redirect('/dashboard')
+  }
+
+  const canManageSchedule = profile.role === 'receptionist'
   const todayIso = new Date().toISOString().split('T')[0]
 
   const [{ data: clientsData }, { data: staffData }, { data: sessionsData }] =
@@ -111,11 +126,13 @@ async function ScheduleContent({
       supabase
         .from('clients')
         .select('id, client_code, full_name, therapy_category')
+        .eq('organization_id', profile.organization_id)
         .neq('status', 'discharged')
         .order('full_name', { ascending: true }),
       supabase
         .from('profiles')
         .select('id, full_name, role')
+        .eq('organization_id', profile.organization_id)
         .eq('status', 'active')
         .order('full_name', { ascending: true }),
       supabase
@@ -123,6 +140,7 @@ async function ScheduleContent({
         .select(
           'id, session_date, start_time, duration_minutes, therapy_type, room_location, status, follow_up_due_date, session_notes, clients(id, full_name, client_code), profiles!therapy_sessions_therapist_id_fkey(id, full_name)'
         )
+        .eq('organization_id', profile.organization_id)
         .order('session_date', { ascending: true })
         .order('start_time', { ascending: true }),
     ])
@@ -172,11 +190,12 @@ async function ScheduleContent({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            Therapist Work Scheduling
+            Therapy Schedule
           </h1>
           <p className="text-sm text-gray-600 mt-1">
-            Book therapy sessions, monitor clinician workload, and track
-            follow-up reminders.
+            {canManageSchedule
+              ? 'Create bookings and review clinician schedules.'
+              : 'View bookings and clinician schedules. Reception handles booking changes.'}
           </p>
         </div>
 
@@ -192,11 +211,12 @@ async function ScheduleContent({
         </div>
       )}
 
-      {/* Main Grid: Left Booking Form + Workload/Reminders | Right Session Schedule */}
+      {/* Workload summary and read-only schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column */}
         <div className="lg:col-span-5 space-y-6">
           {/* Book Therapy Session Card */}
+          {canManageSchedule && (
           <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Plus className="w-4 h-4 text-teal-600" />
@@ -367,6 +387,7 @@ async function ScheduleContent({
               </form>
             )}
           </div>
+          )}
 
           {/* Clinician Workload Visibility */}
           <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
@@ -441,7 +462,7 @@ async function ScheduleContent({
                 No therapy sessions in this view
               </h3>
               <p className="text-sm text-gray-500 mt-1">
-                Use the booking card on the left to schedule a client session.
+                Booked appointments will appear here.
               </p>
             </div>
           ) : (
@@ -503,33 +524,6 @@ async function ScheduleContent({
                         </p>
                       </div>
 
-                      {/* Quick Attendance Status Switcher */}
-                      <form
-                        action={updateSessionStatus}
-                        className="flex items-center gap-1.5"
-                      >
-                        <input
-                          type="hidden"
-                          name="sessionId"
-                          value={session.id}
-                        />
-                        <select
-                          name="status"
-                          defaultValue={session.status}
-                          className="px-2.5 py-1 border border-gray-300 rounded-lg text-xs text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-                        >
-                          <option value="scheduled">Scheduled</option>
-                          <option value="completed">Completed</option>
-                          <option value="cancelled">Cancelled</option>
-                          <option value="no_show">No-Show</option>
-                        </select>
-                        <button
-                          type="submit"
-                          className="px-2.5 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition cursor-pointer"
-                        >
-                          Update
-                        </button>
-                      </form>
                     </div>
 
                     {session.session_notes && (

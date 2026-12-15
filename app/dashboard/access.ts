@@ -12,7 +12,7 @@ export const ROLE_PERMISSIONS = {
   receptionist: ['receptionist'],
   therapistWorkspace: ['therapist'],
   clients: ['centre_admin', 'therapist'],
-  schedule: ['centre_admin', 'therapist'],
+  schedule: ['centre_admin', 'receptionist'],
   ieps: ['centre_admin', 'therapist'],
   staff: ['centre_admin', 'hr'],
   leave: ['centre_admin', 'hr', 'finance', 'therapist', 'staff'],
