@@ -105,7 +105,7 @@ export async function createStaffAccount(formData: FormData) {
     !email ||
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    !['therapist', 'finance', 'hr'].includes(role) ||
+    !['therapist', 'finance', 'hr', 'receptionist'].includes(role) ||
     temporaryPassword.length < 6 ||
     temporaryPassword.length > 128 ||
     jobTitle.length > 120 ||

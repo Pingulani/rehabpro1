@@ -294,6 +294,7 @@ async function StaffDirectoryContent({
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
                     <option value="therapist">Therapist</option>
+                    <option value="receptionist">Receptionist</option>
                     <option value="finance">Finance</option>
                     <option value="hr">HR</option>
                   </select>

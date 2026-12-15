@@ -5,8 +5,27 @@ import { connection } from 'next/server'
 import { createClient } from '../../utils/supabase/server'
 import { DashboardNav } from '../../components/DashboardNav'
 import { DashboardHeader } from '../../components/DashboardHeader'
+import type { DashboardRole } from './access'
 
 export const instant = false
+
+async function DashboardNavigation() {
+  await connection()
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return <DashboardNav role={null} />
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  return <DashboardNav role={(profile?.role as DashboardRole | null) || null} />
+}
 
 async function SidebarSessionInfo() {
   await connection()
@@ -113,7 +132,15 @@ export default function DashboardLayout({
             </span>
           </div>
 
-          <DashboardNav />
+          <Suspense
+            fallback={
+              <div className="dashboard-sidebar-nav flex-1 px-3 py-4 text-xs text-gray-400">
+                Loading navigation...
+              </div>
+            }
+          >
+            <DashboardNavigation />
+          </Suspense>
           <Suspense
             fallback={
               <div className="dashboard-sidebar-account text-xs text-gray-400">

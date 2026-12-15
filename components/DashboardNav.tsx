@@ -9,9 +9,13 @@ import {
   Calendar,
   CalendarOff,
   ClipboardCheck,
+  HeartPulse,
   LayoutDashboard,
+  ContactRound,
   Users,
 } from 'lucide-react'
+import type { DashboardRole } from '../app/dashboard/access'
+import { canAccessSection } from '../app/dashboard/access'
 
 const NAV_ITEMS = [
   {
@@ -52,8 +56,25 @@ const NAV_ITEMS = [
   },
 ]
 
-export function DashboardNav() {
+export function DashboardNav({ role }: { role: DashboardRole | null }) {
   const pathname = usePathname()
+  const therapistItem = canAccessSection(role, 'therapistWorkspace')
+    ? [{
+        label: 'Therapist Workspace',
+        href: '/dashboard/therapist',
+        icon: HeartPulse,
+        exact: false,
+      }]
+    : []
+  const receptionItem = canAccessSection(role, 'receptionist')
+    ? [{
+        label: 'Reception Desk',
+        href: '/dashboard/reception',
+        icon: ContactRound,
+        exact: false,
+      }]
+    : []
+  const navItems = [...therapistItem, ...receptionItem, ...NAV_ITEMS]
 
   return (
     <nav className="dashboard-sidebar-nav flex-1 px-3 py-4 space-y-1">
@@ -61,7 +82,7 @@ export function DashboardNav() {
         Clinical Workspace
       </p>
 
-      {NAV_ITEMS.map((item) => {
+      {navItems.map((item) => {
         const Icon = item.icon
         const isActive = item.exact
           ? pathname === item.href
