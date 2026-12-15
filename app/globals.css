@@ -141,7 +141,7 @@ h6 {
   height: 100dvh;
   overflow: hidden;
   padding: 1.25rem;
-  background: #f0fdfa;
+  background: #eaf6f1;
 }
 
 .dashboard-shell {
@@ -290,7 +290,7 @@ h6 {
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #f0fdfa;
+  background: var(--background);
 }
 
 .dashboard-toolbar {
@@ -303,7 +303,7 @@ h6 {
   align-items: center;
   padding: 0.75rem 1.5rem;
   border-bottom: 1px solid var(--border);
-  background: rgb(240 253 250 / 94%);
+  background: rgb(255 255 255 / 94%);
   backdrop-filter: blur(12px);
 }
 
