@@ -50,7 +50,7 @@ export async function createReceptionBooking(formData: FormData) {
     !therapyType ||
     (notes && notes.length > 2000)
   ) {
-    redirect('/dashboard/reception?error=Check+the+booking+details+and+try+again')
+    redirect('/dashboard/reception?tab=bookings&error=Check+the+booking+details+and+try+again')
   }
 
   const { data: conflict } = await supabase
@@ -65,7 +65,7 @@ export async function createReceptionBooking(formData: FormData) {
     .maybeSingle()
 
   if (conflict) {
-    redirect('/dashboard/reception?error=That+clinician+already+has+a+booking+at+that+time')
+    redirect('/dashboard/reception?tab=bookings&error=That+clinician+already+has+a+booking+at+that+time')
   }
 
   const { error } = await supabase.from('therapy_sessions').insert({
@@ -83,12 +83,12 @@ export async function createReceptionBooking(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/dashboard/reception?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/reception?tab=bookings&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/reception')
   revalidatePath('/dashboard/schedule')
-  redirect('/dashboard/reception?success=Booking+scheduled')
+  redirect('/dashboard/reception?tab=bookings&success=Booking+scheduled')
 }
 
 export async function updateReceptionBooking(formData: FormData) {
@@ -97,7 +97,7 @@ export async function updateReceptionBooking(formData: FormData) {
   const status = String(formData.get('status') || '').trim()
 
   if (!sessionId || !['completed', 'cancelled', 'no_show'].includes(status)) {
-    redirect('/dashboard/reception?error=Invalid+booking+status')
+    redirect('/dashboard/reception?tab=bookings&error=Invalid+booking+status')
   }
 
   const { error } = await supabase
@@ -107,12 +107,12 @@ export async function updateReceptionBooking(formData: FormData) {
     .eq('organization_id', profile.organization_id)
 
   if (error) {
-    redirect(`/dashboard/reception?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/reception?tab=bookings&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/reception')
   revalidatePath('/dashboard/schedule')
-  redirect('/dashboard/reception?success=Booking+updated')
+  redirect('/dashboard/reception?tab=bookings&success=Booking+updated')
 }
 
 export async function recordReceptionPayment(formData: FormData) {
@@ -134,7 +134,7 @@ export async function recordReceptionPayment(formData: FormData) {
     !['MWK', 'USD'].includes(currencyCode) ||
     !['Cash', 'Mobile Money', 'Bank Transfer', 'Card', 'Insurance'].includes(paymentMethod)
   ) {
-    redirect('/dashboard/reception?error=Enter+valid+payment+details')
+    redirect('/dashboard/reception?tab=payments&error=Enter+valid+payment+details')
   }
 
   const { error } = await supabase.from('reception_payments').insert({
@@ -150,11 +150,11 @@ export async function recordReceptionPayment(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/dashboard/reception?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/reception?tab=payments&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/reception')
-  redirect('/dashboard/reception?success=Payment+recorded')
+  redirect('/dashboard/reception?tab=payments&success=Payment+recorded')
 }
 
 export async function createReceptionReminder(formData: FormData) {
@@ -174,7 +174,7 @@ export async function createReceptionReminder(formData: FormData) {
     reminderText.length > 2000 ||
     !Number.isFinite(new Date(scheduledFor).getTime())
   ) {
-    redirect('/dashboard/reception?error=Enter+valid+reminder+details')
+    redirect('/dashboard/reception?tab=reminders&error=Enter+valid+reminder+details')
   }
 
   const { error } = await supabase.from('reception_reminders').insert({
@@ -189,11 +189,11 @@ export async function createReceptionReminder(formData: FormData) {
   })
 
   if (error) {
-    redirect(`/dashboard/reception?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/reception?tab=reminders&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/reception')
-  redirect('/dashboard/reception?success=Reminder+scheduled')
+  redirect('/dashboard/reception?tab=reminders&success=Reminder+scheduled')
 }
 
 export async function markReceptionReminder(formData: FormData) {
@@ -202,7 +202,7 @@ export async function markReceptionReminder(formData: FormData) {
   const status = String(formData.get('status') || '').trim()
 
   if (!reminderId || !['sent', 'cancelled'].includes(status)) {
-    redirect('/dashboard/reception?error=Invalid+reminder+status')
+    redirect('/dashboard/reception?tab=reminders&error=Invalid+reminder+status')
   }
 
   const { error } = await supabase
@@ -215,9 +215,9 @@ export async function markReceptionReminder(formData: FormData) {
     .eq('organization_id', profile.organization_id)
 
   if (error) {
-    redirect(`/dashboard/reception?error=${encodeURIComponent(error.message)}`)
+    redirect(`/dashboard/reception?tab=reminders&error=${encodeURIComponent(error.message)}`)
   }
 
   revalidatePath('/dashboard/reception')
-  redirect('/dashboard/reception?success=Reminder+updated')
+  redirect('/dashboard/reception?tab=reminders&success=Reminder+updated')
 }

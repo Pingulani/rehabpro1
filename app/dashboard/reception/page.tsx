@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { CalendarPlus, CreditCard, BellRing, CheckCircle2 } from 'lucide-react'
@@ -60,10 +61,14 @@ interface ReminderRow {
 async function ReceptionContent({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ error?: string; success?: string }>
+  searchParamsPromise: Promise<{ error?: string; success?: string; tab?: string }>
 }) {
   await connection()
   const params = await searchParamsPromise
+  const activeTab =
+    params.tab === 'payments' || params.tab === 'reminders'
+      ? params.tab
+      : 'bookings'
   const supabase = await createClient()
   const {
     data: { user },
@@ -159,7 +164,38 @@ async function ReceptionContent({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <nav
+        aria-label="Reception sections"
+        className="flex flex-wrap gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-sm"
+      >
+        {[
+          { id: 'bookings', label: 'Bookings', icon: CalendarPlus },
+          { id: 'payments', label: 'Payments', icon: CreditCard },
+          { id: 'reminders', label: 'Reminders', icon: BellRing },
+        ].map((tab) => {
+          const Icon = tab.icon
+          const selected = activeTab === tab.id
+
+          return (
+            <Link
+              key={tab.id}
+              href={`/dashboard/reception?tab=${tab.id}`}
+              aria-current={selected ? 'page' : undefined}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                selected
+                  ? 'bg-teal-600 text-white'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {tab.label}
+            </Link>
+          )
+        })}
+      </nav>
+
+      <div className="grid grid-cols-1 gap-6">
+        {activeTab === 'bookings' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <CalendarPlus className="h-5 w-5 text-teal-600" />
@@ -210,7 +246,9 @@ async function ReceptionContent({
             </form>
           )}
         </section>
+        )}
 
+        {activeTab === 'payments' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <CreditCard className="h-5 w-5 text-teal-600" />
@@ -257,7 +295,9 @@ async function ReceptionContent({
             </form>
           )}
         </section>
+        )}
 
+        {activeTab === 'reminders' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm xl:col-span-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <BellRing className="h-5 w-5 text-teal-600" />
@@ -294,9 +334,11 @@ async function ReceptionContent({
             </button>
           </form>
         </section>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6">
+        {activeTab === 'bookings' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="font-bold text-gray-900">Today &amp; upcoming bookings</h2>
           <div className="mt-3 space-y-2">
@@ -325,7 +367,9 @@ async function ReceptionContent({
             ))}
           </div>
         </section>
+        )}
 
+        {activeTab === 'payments' && (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="font-bold text-gray-900">Recent payments</h2>
           <div className="mt-3 space-y-2">
@@ -342,8 +386,10 @@ async function ReceptionContent({
             ))}
           </div>
         </section>
+        )}
       </div>
 
+      {activeTab === 'reminders' && (
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="font-bold text-gray-900">Reminder queue</h2>
         <div className="mt-3 divide-y divide-gray-100">
@@ -380,6 +426,7 @@ async function ReceptionContent({
           ))}
         </div>
       </section>
+      )}
     </div>
   )
 }
@@ -387,7 +434,7 @@ async function ReceptionContent({
 export default function ReceptionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; success?: string }>
+  searchParams: Promise<{ error?: string; success?: string; tab?: string }>
 }) {
   return (
     <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">Loading reception desk...</div>}>
