@@ -9,8 +9,8 @@ export type DashboardRole =
 export const ROLE_PERMISSIONS = {
   overview: ['centre_admin', 'finance', 'hr', 'receptionist', 'therapist', 'staff'],
   profile: ['centre_admin', 'finance', 'hr', 'receptionist', 'therapist', 'staff'],
-  receptionist: ['centre_admin', 'receptionist'],
-  therapistWorkspace: ['centre_admin', 'therapist'],
+  receptionist: ['receptionist'],
+  therapistWorkspace: ['therapist'],
   clients: ['centre_admin', 'therapist'],
   schedule: ['centre_admin', 'therapist'],
   ieps: ['centre_admin', 'therapist'],

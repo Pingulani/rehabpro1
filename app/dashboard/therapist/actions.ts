@@ -21,9 +21,9 @@ async function getTherapistProfile() {
     error ||
     !profile?.organization_id ||
     profile.status !== 'active' ||
-    !['centre_admin', 'therapist'].includes(profile.role)
+    profile.role !== 'therapist'
   ) {
-    redirect('/dashboard/therapist?error=Therapist+or+Centre+Admin+access+is+required')
+    redirect('/dashboard/therapist?error=Therapist+access+is+required')
   }
 
   return { supabase, user, profile }

@@ -34,7 +34,7 @@ async function TherapistContent({
   if (
     !profile?.organization_id ||
     profile.status !== 'active' ||
-    !['centre_admin', 'therapist'].includes(profile.role)
+    profile.role !== 'therapist'
   ) {
     redirect('/dashboard')
   }

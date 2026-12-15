@@ -80,7 +80,7 @@ async function ReceptionContent({
   if (
     !profile?.organization_id ||
     profile.status !== 'active' ||
-    !['centre_admin', 'receptionist'].includes(profile.role)
+    profile.role !== 'receptionist'
   ) {
     redirect('/dashboard')
   }
@@ -104,7 +104,7 @@ async function ReceptionContent({
       .select('id, full_name, role')
       .eq('organization_id', profile.organization_id)
       .eq('status', 'active')
-      .in('role', ['therapist', 'centre_admin'])
+      .eq('role', 'therapist')
       .order('full_name'),
     supabase
       .from('therapy_sessions')

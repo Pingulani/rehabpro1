@@ -73,7 +73,7 @@ create policy "Therapists can read organization checkups"
     organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   );
 
@@ -84,7 +84,7 @@ create policy "Therapists can record checkups"
     and organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   );
 
@@ -94,7 +94,7 @@ create policy "Therapists can read organization diagnoses"
     organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   );
 
@@ -105,7 +105,7 @@ create policy "Therapists can record diagnoses"
     and organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   );
 
@@ -115,7 +115,7 @@ create policy "Therapists can read organization reports"
     organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   );
 
@@ -125,7 +125,7 @@ create policy "Therapists can manage reports"
     organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   )
   with check (
@@ -133,6 +133,6 @@ create policy "Therapists can manage reports"
     and organization_id = (
       select p.organization_id from public.profiles p
       where p.id = (select auth.uid()) and p.status = 'active'
-        and p.role in ('centre_admin', 'therapist')
+        and p.role = 'therapist'
     )
   );

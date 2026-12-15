@@ -22,7 +22,7 @@ async function getReceptionProfile() {
     error ||
     !profile?.organization_id ||
     profile.status !== 'active' ||
-    !['centre_admin', 'receptionist'].includes(profile.role)
+    profile.role !== 'receptionist'
   ) {
     redirect('/dashboard/reception?error=Receptionist+access+is+required')
   }
